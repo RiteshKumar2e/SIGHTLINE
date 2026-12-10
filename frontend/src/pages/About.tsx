@@ -22,7 +22,7 @@ export function About() {
     <PageHeader title="About" intro="A research prototype that estimates how fast a driver could go and still stop within the road a camera can see." />
 
     <Part title="Purpose">
-      <p>On many Indian rural roads a sign gives one speed for every hour and every kind of weather. A sharp bend, a crest, night or fog can leave less clear road than that speed needs. SIGHTLINE measures the clear road ahead in a dashcam image, allows for how wrong that measurement may be, and works back to a speed.</p>
+      <p>On many Indian rural roads a sign gives one speed for every hour and every kind of weather. A sharp bend, a crest, night or fog can leave less clear road than that speed needs. SIGHTLINE estimates the clear road ahead in a camera image, allows for how wrong that estimate may be, and works back to a speed.</p>
       <p>It gives advice to a person. It does not steer or brake, and it does not replace posted limits or the driver's judgement.</p>
     </Part>
 
@@ -39,11 +39,15 @@ export function About() {
 
     <Part title="Limitations">
       <ul>
-        <li>Accuracy was checked on German recordings from KITTI. No labelled Indian rural recording has been tested, so the margin is widened for other cameras by an assumed factor.</li>
+        <li>The uncertainty margin missed its target. It was meant to hold in 90 % of frames. On 11 recordings kept back for a single final check, it held in 72 % (95 % interval 57 to 84 %).</li>
+        <li>In the same check, 51 % of unsafe speeds were recognised, and 59 % of safe speeds were flagged wrongly.</li>
+        <li>All reference recordings are German, from KITTI. No Indian rural recording with reference distances has been tested. The margin is widened for other cameras by an assumed factor.</li>
+        <li>Live monitoring uses smaller, faster networks that have not been checked against reference distances.</li>
+        <li>With the margin in place, advice on a clear straight road is low by design, often near 35 km/h.</li>
         <li>Distances assume flat ground. A crest or dip near the vehicle can make them wrong in either direction.</li>
         <li>A wrong lens height or horizon shifts every distance. At 50 m, half a degree of tilt can make the road look 75 m long.</li>
         <li>Friction is an assumption chosen by the user. An image cannot show how slippery a road is.</li>
-        <li>Tight bends are read as gentler than they are, so the bend limit should not be relied on.</li>
+        <li>Bends under 300 m radius were read at about a third of their true sharpness, so the bend limit should not be relied on.</li>
         <li>Potholes, loose gravel, unlit obstacles and anything the networks were not trained on may be missed.</li>
         <li>The stopping check covers stationary hazards. It does not predict a vehicle or person entering from the side, or oncoming traffic.</li>
       </ul>
@@ -51,12 +55,12 @@ export function About() {
 
     <Part title="Your data">
       <p>Video is processed on the machine running the backend. The application has no analytics and sends no footage to another service. Models are downloaded once, then used offline.</p>
-      <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results and the analysed frames stay in a local database and folder until the analysis is deleted on the Reports page. Live camera frames are analysed in memory and are not stored.</p>
+      <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results and the analysed frames stay in a local database and folder until the analysis is deleted on the Reports page. Live camera frames are analysed in memory and are not stored unless you switch recording on.</p>
       <p>Dashcam footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p>
     </Part>
 
     <Part title="Models and recordings">
-      <p>Road and lane marking: YOLOP, MIT licence, trained on BDD100K. Objects: YOLOX-tiny, Apache 2.0, trained on COCO. Optional depth cross-check: Depth Anything V2 Small, Apache 2.0. Credits for each sample recording appear next to it on the Live Analysis page.</p>
+      <p>Road and lane marking: YOLOP, MIT licence, trained on BDD100K. Objects: YOLOX-tiny, and YOLOX-nano for live monitoring, Apache 2.0, trained on COCO. All networks run on the CPU through ONNX Runtime. Optional depth cross-check: Depth Anything V2 Small, Apache 2.0. Credits for each sample recording appear next to it on the Video Inspection page.</p>
     </Part>
 
     <Part title="References">

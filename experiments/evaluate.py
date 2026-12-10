@@ -5,7 +5,8 @@
     confirm     the shipped version on "confirm", calibrated on every earlier recording. Run once.
 
 
-    python experiments/evaluate.py        writes experiments/results/kitti.json and calibration.json
+    python experiments/evaluate.py                writes experiments/results/kitti.json
+    python experiments/evaluate.py --calibrate    writes the margin used by the application
 """
 from __future__ import annotations
 
@@ -184,13 +185,22 @@ def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "kitti.json").write_text(json.dumps(res, indent=1))
 
-    # the shipped margin uses development recordings only, so the confirmation result describes it
-    sc, sd = scores(dev)
-    kc, _ = kappa_scores(dev)
-    (ROOT / "backend/app/uncertainty/calibration.json").write_text(json.dumps(dict(
-        source=f"KITTI raw, {len(set(sd))} recordings, LiDAR and GPS/IMU reference",
-        scores_theta_rad=[round(float(x), 6) for x in np.sort(sc)], scores_kappa_per_m=[round(float(x), 7) for x in np.sort(kc)])))
     print(json.dumps(res, indent=1))
+
+
+def calibrate():
+    """Writes the margin the application uses. Run after the confirmation result is on disk.
+
+    That result showed the development margin does not carry over to new recordings, so the shipped margin is
+    taken from every recording, confirmation ones included. It has not been tested on anything since.
+    """
+    c = next(d for d in json.loads((RESULTS / "kitti.json").read_text())["confirm"]["domains"] if d["method"] == OURS and d["alpha"] == 0.1)
+    listed = lambda rs: dict(scores_theta_rad=[round(float(x), 6) for x in np.sort(scores(rs)[0])],
+                             scores_kappa_per_m=[round(float(x), 7) for x in np.sort(kappa_scores(rs)[0])])
+    full, fast = rows(FULL, *DEVELOPMENT, "confirm"), rows(Config("fast", far_crop=False), *DEVELOPMENT, "confirm")
+    out = dict(source=f"KITTI raw, {len(set(scores(full)[1]))} recordings, LiDAR and GPS/IMU reference",
+               check=dict(target=0.9, held=c["coverage"], low=c["ci"][0], high=c["ci"][1]), **listed(full), fast=listed(fast))
+    (ROOT / "backend/src/config/calibration.json").write_text(json.dumps(out))
 
 
 def speed_mu(d, mu):
@@ -199,4 +209,5 @@ def speed_mu(d, mu):
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    calibrate() if "--calibrate" in sys.argv else main()

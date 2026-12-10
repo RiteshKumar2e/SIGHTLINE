@@ -1,0 +1,17 @@
+{
+  "name": "sightline",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20.11" },
+  "scripts": {
+    "setup": "npm run setup:install && npm run setup:files && npm run build",
+    "setup:install": "npm --prefix backend install && npm --prefix frontend install",
+    "setup:files": "npm --prefix backend run models && npm --prefix backend run samples",
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "npm --prefix backend start",
+    "start:phone": "node scripts/phone.mjs",
+    "dev": "node scripts/dev.mjs",
+    "test": "npm --prefix backend run typecheck && npm --prefix backend test && npm --prefix frontend test"
+  }
+}

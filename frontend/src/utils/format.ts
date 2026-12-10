@@ -1,4 +1,4 @@
-import type { Provenance, Quantity, Risk } from "../types";
+import type { Provenance, Quantity, Risk, Severity, SpeedSource } from "../types";
 
 export const MISSING = "n/a";
 
@@ -20,10 +20,10 @@ export const when = (iso: string) =>
   new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export const RISK: Record<Risk, { label: string; rule: string }> = {
-  low: { label: "Low risk", rule: "Speed is at most 85 % of the conservative limit" },
-  moderate: { label: "Moderate risk", rule: "Speed is within 15 % of the conservative limit" },
+  low: { label: "Normal", rule: "Speed is at most 85 % of the conservative limit" },
+  moderate: { label: "Caution", rule: "Speed is within 15 % of the conservative limit" },
   high: { label: "High risk", rule: "Speed is above the conservative limit" },
-  critical: { label: "Critical risk", rule: "Speed is above what even the best estimate supports" },
+  critical: { label: "Critical", rule: "Speed is above what even the best estimate supports" },
   insufficient: { label: "Insufficient information", rule: "No speed input, or perception was not reliable enough" },
 };
 
@@ -44,4 +44,21 @@ export function fieldOk(text: string, min?: number, max?: number, optional = fal
   const v = parseNumber(text);
   if (v === null) return optional && text.trim() === "";
   return v >= (min ?? -Infinity) && v <= (max ?? Infinity);
+}
+
+export const SPEED_SOURCE: Record<SpeedSource, string> = {
+  none: "None", simulated: "Hypothetical", manual: "Hypothetical", log: "Measured, log file", sensor: "Measured, speed sensor",
+};
+
+export const SEVERITY: Record<Severity, string> = { notice: "Notice", caution: "Caution", warning: "High risk", critical: "Critical" };
+
+export const ANALYSIS_STATE = { queued: "Waiting", running: "Analysing", done: "Complete", failed: "Failed", cancelled: "Cancelled" } as const;
+
+export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour12: false });
+
+export const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+export function duration(s: number): string {
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = Math.floor(s % 60);
+  return h ? `${h} h ${m} min` : m ? `${m} min ${sec} s` : `${sec} s`;
 }

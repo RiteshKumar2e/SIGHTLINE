@@ -1,38 +1,117 @@
-import { useState } from "react";
-import { Link } from "react-router-dom";
+import { useMemo, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ConfirmDialog } from "../components/Dialog";
+import { EpisodeList } from "../components/EpisodeList";
+import { ExportLinks } from "../components/ExportLinks";
+import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
 import { PageHeader } from "../components/PageHeader";
+import { Reading, Readings } from "../components/Readings";
+import { RiskMark } from "../components/RiskMark";
+import { Empty, Loading, Pagination } from "../components/Status";
+import { useToast } from "../components/Toasts";
+import { useAnalysis } from "../hooks/useAnalysis";
 import { useLoad } from "../hooks/useLoad";
 import { api } from "../services/api";
 import "../styles/reports.css";
-import type { Analysis } from "../types";
-import { advice, when } from "../utils/format";
+import type { Analysis, Risk } from "../types";
+import { advice, ANALYSIS_STATE, num, RISK, SPEED_SOURCE, when } from "../utils/format";
 
-const FORMATS = [["html", "Report"], ["csv", "CSV"], ["json", "JSON"]];
+const SIZE = 10;
+const isBusy = (a: Analysis) => a.status === "queued" || a.status === "running";
 
 export function Reports() {
-  const list = useLoad(api.analyses), [ask, setAsk] = useState<string | null>(null), [error, setError] = useState("");
-  const remove = async (id: string) => {
-    try { await api.remove(id); setAsk(null); setError(""); list.reload(); } catch (e) { setError((e as Error).message); }
+  const { id } = useParams();
+  return id ? <Report key={id} id={id} /> : <List />;
+}
+
+function DeleteDialog({ target, onClose, onDone }: { target: Analysis | null; onClose: () => void; onDone: () => void }) {
+  const toast = useToast(), [busy, setBusy] = useState(false);
+  const remove = async () => {
+    if (!target) return;
+    setBusy(true);
+    try { await api.remove(target.id); toast({ title: "Session deleted" }); onDone(); } catch (e) { toast({ title: "The session was not deleted", detail: (e as Error).message, kind: "warn" }); }
+    setBusy(false);
+    onClose();
   };
-  const row = (a: Analysis) => {
-    const busy = a.status === "queued" || a.status === "running";
-    return <tr key={a.id}>
-      <td><Link to={`/inspect/${a.id}`}>{a.name}</Link></td><td>{when(a.created)}</td>
-      <td>{a.status}{a.error && <p className="reports__note">{a.error}</p>}</td>
-      <td className="u-num">{advice(a.summary?.median_recommended_kmh)}</td>
-      <td>{busy ? "When finished" : <span className="l-row">{FORMATS.map(([f, n]) => <a key={f} href={api.reportUrl(a.id, f)} download>{n}</a>)}</span>}</td>
-      <td className="reports__delete">{!busy && (ask === a.id
-        ? <span className="l-row"><button className="button--danger" onClick={() => remove(a.id)}>Delete permanently</button><button onClick={() => setAsk(null)}>Keep</button></span>
-        : <button className="button--plain" onClick={() => setAsk(a.id)} aria-label={`Delete ${a.name}`}>Delete</button>)}</td></tr>;
-  };
-  const problem = error || list.error;
+  return <ConfirmDialog open={!!target} danger busy={busy} title="Delete this session?" action="Delete permanently" onClose={onClose} onConfirm={() => void remove()}
+    text={<>The results, frames and reports of <strong>{target?.name}</strong> will be removed from the server. This cannot be undone.</>} />;
+}
+
+function List() {
+  const list = useLoad(api.analyses);
+  const [find, setFind] = useState(""), [status, setStatus] = useState("all"), [kind, setKind] = useState("all"), [page, setPage] = useState(0);
+  const [target, setTarget] = useState<Analysis | null>(null);
+  const shown = useMemo(() => (list.data ?? []).filter((a) => a.name.toLowerCase().includes(find.trim().toLowerCase())
+    && (status === "all" || (status === "busy" ? isBusy(a) : a.status === status)) && (kind === "all" || (kind === "live") === !!a.request.live)), [list.data, find, status, kind]);
+  const at = Math.min(page, Math.max(Math.ceil(shown.length / SIZE) - 1, 0));
+  const change = (f: () => void) => { f(); setPage(0); };
   return <>
-    <PageHeader title="Reports" intro="The printable report carries the highest-risk frame, the speed chart and every assumption used. CSV and JSON hold all frames." />
-    {problem && <p className="u-error" role="alert">{problem}</p>}
-    {list.data && !list.data.length && <Notice><p>Reports appear here once a video has been analysed.</p></Notice>}
-    {!!list.data?.length && <div className="l-scroll"><table>
-      <thead><tr><th>Recording</th><th>Started</th><th>Status</th><th className="u-num">Median advice, km/h</th><th>Download</th><th><span className="u-hidden">Delete</span></th></tr></thead>
-      <tbody>{list.data.map(row)}</tbody></table></div>}
+    <PageHeader title="Reports" intro="Every analysed recording and recorded monitoring session, with its results, assumptions and limits." />
+    {list.error && <Notice bad title="Reports could not be loaded"><p>{list.error}</p></Notice>}
+    {!list.data && !list.error && <Loading />}
+    {list.data && !list.data.length && <Empty title="No reports yet" action={<Link className="button button--primary" to="/inspect">Analyse a video</Link>}><p>A report is created for each analysed video, and for monitoring sessions started with recording switched on.</p></Empty>}
+    {!!list.data?.length && <>
+      <div className="reports__filters">
+        <div className="reports__search"><label htmlFor="find" className="field__label">Search by name</label><input id="find" type="search" value={find} onChange={(e) => change(() => setFind(e.target.value))} /></div>
+        <div><label htmlFor="status" className="field__label">Status</label><select id="status" value={status} onChange={(e) => change(() => setStatus(e.target.value))}>
+          <option value="all">All</option><option value="done">Complete</option><option value="busy">In progress</option><option value="failed">Failed</option><option value="cancelled">Cancelled</option></select></div>
+        <div><label htmlFor="kind" className="field__label">Source</label><select id="kind" value={kind} onChange={(e) => change(() => setKind(e.target.value))}>
+          <option value="all">All</option><option value="video">Video</option><option value="live">Live session</option></select></div>
+      </div>
+      {shown.length ? <div className="l-scroll"><table className="reports__table">
+        <thead><tr><th>Session</th><th>Started</th><th>Source</th><th>Status</th><th className="u-num">Median advice, km/h</th><th><span className="u-hidden">Actions</span></th></tr></thead>
+        <tbody>{shown.slice(at * SIZE, (at + 1) * SIZE).map((a) => <tr key={a.id}>
+          <td><Link to={`/reports/${a.id}`}>{a.name}</Link></td><td className="reports__when">{when(a.created)}</td><td>{a.request.live ? "Live session" : "Video"}</td>
+          <td>{ANALYSIS_STATE[a.status]}{a.error && <p className="reports__note">{a.error}</p>}</td><td className="u-num">{advice(a.summary?.median_recommended_kmh)}</td>
+          <td><div className="reports__actions">{!isBusy(a) && <><a className="button" href={api.reportUrl(a.id, "pdf")} download aria-label={`Download PDF report of ${a.name}`}><Icon name="download" size={16} />PDF</a>
+            <button className="button--icon" onClick={() => setTarget(a)} aria-label={`Delete ${a.name}`} title="Delete"><Icon name="trash" size={18} /></button></>}</div></td></tr>)}</tbody></table></div>
+        : <Empty title="No session matches" action={<button onClick={() => change(() => { setFind(""); setStatus("all"); setKind("all"); })}>Clear filters</button>} />}
+      <Pagination page={at} size={SIZE} total={shown.length} onChange={setPage} />
+    </>}
+    <DeleteDialog target={target} onClose={() => setTarget(null)} onDone={list.reload} />
+  </>;
+}
+
+function Report({ id }: { id: string }) {
+  const go = useNavigate(), { analysis: a, frames, error } = useAnalysis(id), cfg = useLoad(api.settings), [ask, setAsk] = useState(false);
+  const s = a?.summary, set = a?.request.settings, check = cfg.data?.calibration.check;
+  const valid = frames.filter((f) => f.valid), mid = valid[Math.floor(valid.length / 2)];
+  return <>
+    <PageHeader title={a?.name ?? "Report"} intro={a ? `${a.request.live ? "Recorded monitoring session" : "Analysed video"}, ${when(a.created)}. ${ANALYSIS_STATE[a.status]}.` : undefined}>
+      {a && !isBusy(a) && <div className="page-header__actions"><ExportLinks id={id} /><button className="button--danger" onClick={() => setAsk(true)}>Delete</button></div>}
+    </PageHeader>
+    {error && <Notice bad title="The report could not be loaded"><p>{error} <Link to="/reports">Back to all reports</Link></p></Notice>}
+    {!a && !error && <Loading />}
+    {a?.error && <Notice bad title="The analysis stopped"><p>{a.error}</p></Notice>}
+    {a && isBusy(a) && <Notice><p>This session is still being analysed. <Link to={`/inspect/${id}`}>Follow its progress</Link></p></Notice>}
+    {a && s && set && <>
+      <div className="l-halves">
+        <section className="l-stack"><h2>Session summary</h2><Readings>
+          <Reading label="Frames analysed" value={num(s.frames)} /><Reading label="Frames with enough evidence" value={`${s.valid_frames} of ${s.frames}`} />
+          <Reading label="Speed input" value={SPEED_SOURCE[a.request.speed_source]} from={a.request.simulated_speed_kmh !== null ? `${num(a.request.simulated_speed_kmh)} km/h, typed in` : undefined} />
+          {(Object.keys(RISK) as Risk[]).filter((r) => s.risk_counts[r]).map((r) => <Reading key={r} label={<RiskMark risk={r} />} value={`${s.risk_counts[r]} frames`} />)}</Readings></section>
+        <section className="l-stack"><h2>Safe-speed calculation</h2><Readings>
+          <Reading label="Median recommended maximum" kind="derived" value={`${advice(s.median_recommended_kmh)} km/h`} />
+          <Reading label="Lowest advice, fallbacks included" kind="derived" value={`${advice(s.min_recommended_kmh)} km/h`} />
+          <Reading label="Median clear road credited" kind="derived" value={s.median_lower_distance_m === null ? "n/a" : `${num(s.median_lower_distance_m)} m`} from="After the uncertainty margin" />
+          <Reading label="Reaction time" kind="assumed" value={`${set.reaction_time_s} s`} />
+          <Reading label="Friction" kind="assumed" value={set.friction === "custom" ? num(Number(set.custom_mu), 2) : cfg.data?.friction.find((f) => f.key === set.friction)?.label ?? String(set.friction)} />
+          <Reading label="Lens height, field of view" kind={set.camera_calibrated ? "measured" : "assumed"} value={`${set.camera_height_m} m, ${set.hfov_deg}°`} /></Readings></section>
+      </div>
+      <section className="l-section"><div className="l-row l-row--between"><h2>Risk events</h2><Link to={`/risk/${id}`}>Open in Risk Analysis</Link></div><EpisodeList frames={frames} limit={12} /></section>
+      <div className="l-section l-halves">
+        <section className="l-stack"><h2>Performance</h2><Readings>
+          <Reading label="Median time per frame" kind="measured" value={s.median_ms === null ? "n/a" : `${num(s.median_ms)} ms`} from="On the CPU of the machine that ran the analysis" />
+          <Reading label="Networks" value={set.detail === "fast" ? "Fast" : "Full"} from={set.detail === "fast" ? "Smaller networks, one look at the road" : "Two looks at the road, with a close-up of its far end"} />
+          <Reading label="Frames per second requested" value={num(a.request.rate_hz, 1)} /></Readings></section>
+        <section className="l-stack"><h2>Limitations</h2><ul className="reports__limits">
+          <li>Every distance comes from one camera on a flat-road assumption. {mid ? "Nothing here is a surveyed or measured distance." : "No frame in this session had enough evidence."}</li>
+          {check && <li>The uncertainty margin was meant to hold in {num(check.target * 100)} % of frames. On recordings it had not seen it held in {num(check.held * 100)} %, so it is not a guarantee.</li>}
+          {set.detail === "fast" && <li>The fast networks have not been checked against reference distances.</li>}
+          {!set.camera_calibrated && <li>Camera height and field of view were not measured for this recording.</li>}
+          <li>Friction is an assumption. Potholes, debris and unfamiliar obstacles may be missed.</li></ul></section>
+      </div></>}
+    <DeleteDialog target={ask ? a : null} onClose={() => setAsk(false)} onDone={() => go("/reports")} />
   </>;
 }

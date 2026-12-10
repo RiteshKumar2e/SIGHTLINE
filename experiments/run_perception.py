@@ -15,7 +15,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("--limit", type=int)
 a = ap.parse_args()
 CACHE.mkdir(parents=True, exist_ok=True)
-folder = ROOT / "models"
+folder = ROOT / "backend" / "models"
 far, base, det, dep = Yolop(folder), Yolop(folder, far_crop=False), YoloxTiny(folder), DepthAnything(folder)
 fs = frames()[: a.limit]
 t0 = time.time()

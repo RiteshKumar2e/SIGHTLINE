@@ -50,7 +50,7 @@ export interface Frame {
   horizon_row: number;
   horizon_source: string;
   path_source: string;
-  objects: { label: string; score: number; box: [number, number, number, number]; in_path: boolean }[];
+  objects: { label: string; score: number; box: [number, number, number, number]; in_path: boolean; near_path: boolean; distance_m: number | null }[];
   overlay: Overlay;
   timings_ms: Record<string, number>;
 }
@@ -64,6 +64,7 @@ export interface SettingsResponse {
   friction: { key: string; label: string; source: string }[];
   calibration: {
     calibrated: boolean; source: string; frames: number; q_theta_mrad: number; q_kappa_per_km: number; ceiling_m: number;
+    check: { target: number; held: number; low: number; high: number } | null;
   };
 }
 
@@ -78,10 +79,13 @@ export interface Summary {
   median_lower_distance_m: number | null; median_ms: number | null; worst_seq: number | null;
 }
 
+export type SpeedSource = "none" | "simulated" | "log" | "manual" | "sensor";
+
 export interface Analysis {
   id: string; video_id: string; name: string; status: "queued" | "running" | "done" | "failed" | "cancelled";
   progress: number; error: string | null; created: string; finished: string | null; info: VideoInfo;
-  request: { speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; rate_hz: number; settings: EngineSettings };
+  paused: boolean;
+  request: { speed_source: SpeedSource; simulated_speed_kmh: number | null; rate_hz: number; settings: EngineSettings; live?: boolean };
   summary: Summary | null;
 }
 
@@ -100,4 +104,27 @@ export interface SafeSpeedResult {
   credited_distance_m: number; stopping_distance_m: number | null; reaction_distance_m: number | null;
   braking_distance_m: number | null; friction: { label: string; value: number; source: string };
   curve: { speed_kmh: number; distance_m: number | null }[];
+}
+
+export type Severity = "notice" | "caution" | "warning" | "critical";
+
+export interface RoadEvent {
+  id: number; key: string; severity: Severity; title: string; detail: string; confidence: number | null;
+  started: string; updated: string; active: boolean; frames: number;
+}
+
+export interface LiveResult {
+  seq: number; captured_at: string; frame: Omit<Frame, "seq">; events: RoadEvent[];
+  safe_range: { low: number; high: number } | null;
+  metrics: {
+    received: number; analysed: number; skipped: number; source_fps: number | null; analysed_fps: number | null;
+    latency_ms: number; inference_ms: number;
+  };
+}
+
+export interface SystemStatus {
+  backend: string; message: string; uptime_s: number; processor: string; threads: number; cpu_percent: number | null;
+  memory_mb: { server: number; free: number; total: number }; device: "CPU"; waiting_frames: number;
+  models: { key: string; state: string }[];
+  live: { source: string; paused: boolean; analysed_fps: number | null } | null;
 }

@@ -15,11 +15,11 @@ export function Login({ onDone }: { onDone: () => void }) {
     <main className="login">
       <form onSubmit={submit} className="login__panel">
         <SightlineLogo size="large" className="login__logo" />
-        <div><label htmlFor="key">Access key</label>
+        <div><label htmlFor="key" className="field__label">Access key</label>
           <input id="key" type="password" autoComplete="current-password" value={key} onChange={(e) => setKey(e.target.value)} required autoFocus aria-invalid={!!error} />
           <p className="field__help">Set by the person who runs this server.</p></div>
         {error && <p className="u-error" role="alert">{error}</p>}
-        <button className="button--primary" disabled={busy}>Sign in</button>
+        <button className="button--primary" disabled={busy} aria-busy={busy}>{busy ? "Signing in" : "Sign in"}</button>
       </form>
     </main>
   );
@@ -29,6 +29,6 @@ export function ServerDown({ message, onRetry }: { message: string; onRetry: () 
   return <main className="login"><div className="login__panel">
     <SightlineLogo size="large" className="login__logo" />
     <p className="u-error" role="alert">{message}</p>
-    <p>From the repository root:<br /><code>uvicorn app.main:app --app-dir backend</code></p>
-    <button onClick={onRetry}>Try again</button></div></main>;
+    <p>Start the server from the SIGHTLINE folder:<br /><code>npm start</code></p>
+    <button className="button--primary" onClick={onRetry}>Try again</button></div></main>;
 }

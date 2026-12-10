@@ -12,7 +12,7 @@ export function NumberField({ id, label, help, value, onChange, min, max, unit, 
   const range = max === undefined ? `from ${min ?? 0}` : `from ${min ?? 0} to ${max}`;
   return (
     <div>
-      <label htmlFor={id}>{label}{unit && `, ${unit}`}</label>
+      <label htmlFor={id} className="field__label">{label}{unit && `, ${unit}`}</label>
       <input id={id} type="number" inputMode="decimal" step="any" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)}
         aria-invalid={bad} aria-describedby={`${id}-help`} placeholder={optional ? "Not set" : undefined} />
       <p className="field__help" id={`${id}-help`}>

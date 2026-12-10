@@ -1,4 +1,6 @@
-.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 24px; align-items: start; }
-.field__help { margin-top: 3px; font-size: var(--size-small); font-weight: 400; color: var(--ink-2); }
-.choice { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; font-weight: 400; }
-.choice input { margin-top: 3px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr)); gap: 18px 20px; align-items: start; }
+.field__help { margin-top: 4px; font-size: var(--size-tiny); line-height: 1.4; font-weight: 400; color: var(--ink-2); }
+.field__label { margin-bottom: 5px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-weight: 400; cursor: pointer; }
+.choice input { margin-top: 2px; }
+.choice:has(input:disabled) { color: var(--ink-2); cursor: not-allowed; }

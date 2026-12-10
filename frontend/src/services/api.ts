@@ -1,10 +1,10 @@
-import type { Analysis, Frame, Model, Risk, SafeSpeedResult, Sample, EngineSettings, SettingsResponse, Video } from "../types";
+import type { Analysis, Frame, Model, Risk, SafeSpeedResult, Sample, EngineSettings, SettingsResponse, SystemStatus, Video } from "../types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
 
-/** Turns FastAPI error bodies into one readable sentence. */
+/** Turns error bodies into one readable sentence. */
 export function errorText(body: unknown, status: number): string {
   const d = (body as { detail?: unknown } | null)?.detail;
   if (typeof d === "string") return d;
@@ -45,7 +45,7 @@ export const api = {
   session: () => call<{ required: boolean; signed_in: boolean }>("/session"),
   signIn: (key: string) => call("/session", json("POST", { key })),
   signOut: () => call("/session", { method: "DELETE" }),
-  models: () => call<{ models: Model[]; providers: string[] }>("/models"),
+  models: () => call<{ models: Model[]; device: "CPU" }>("/models"),
   settings: () => call<SettingsResponse>("/settings"),
   saveSettings: (s: EngineSettings) => call<SettingsResponse>("/settings", json("PUT", s)),
   samples: () => call<Sample[]>("/samples"),
@@ -60,6 +60,9 @@ export const api = {
   analyses: () => call<Analysis[]>("/analyses"),
   analysis: (id: string) => call<Analysis>(`/analyses/${id}`),
   frames: (id: string, after = -1) => call<Frame[]>(`/analyses/${id}/frames?after=${after}`),
+  system: () => call<SystemStatus>("/system"),
+  pause: (id: string) => call(`/analyses/${id}/pause`, { method: "POST" }),
+  resume: (id: string) => call(`/analyses/${id}/resume`, { method: "POST" }),
   cancel: (id: string) => call(`/analyses/${id}/cancel`, { method: "POST" }),
   remove: (id: string) => call(`/analyses/${id}`, { method: "DELETE" }),
   safeSpeed: (b: CalcBody, signal?: AbortSignal) => call<SafeSpeedResult>("/safe-speed", { ...json("POST", b), signal }),
@@ -68,5 +71,3 @@ export const api = {
   imageUrl: (id: string, seq: number) => `/api/analyses/${id}/frames/${seq}/image`,
   reportUrl: (id: string, fmt: string) => `/api/analyses/${id}/report.${fmt}`,
 };
-
-export const socketUrl = (path: string) => `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}${path}`;

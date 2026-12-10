@@ -1,4 +1,14 @@
-.overview__frame { display: block; background: var(--stage); }
-.overview__frame img { width: 100%; height: auto; }
-.overview__when { margin-top: 2px; font-size: var(--size-small); color: var(--ink-2); }
-.overview__cta { justify-self: start; }
+.overview__system { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--s4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.overview__cell { display: grid; gap: 4px; align-content: start; padding: 16px 18px; }
+.overview__cell + .overview__cell { border-left: 1px solid var(--line); }
+.overview__cell h2 { font-size: var(--size-small); font-weight: 600; color: var(--ink-2); }
+.overview__cell p { font-size: var(--size-tiny); color: var(--ink-2); }
+.overview__mode { font-size: var(--size-small); font-weight: 600; }
+.overview__head { margin-bottom: 0; }
+.overview__when { white-space: nowrap; }
+@media (max-width: 1080px) {
+  .overview__system { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview__cell:nth-child(odd) { border-left: 0; }
+  .overview__cell:nth-child(n + 3) { border-top: 1px solid var(--line); }
+}
+@media (max-width: 420px) { .overview__cell { padding: 12px 14px; } }

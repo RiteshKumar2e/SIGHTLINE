@@ -1,0 +1,2 @@
+.new-analysis__sample { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.new-analysis__credit { margin-top: 2px; font-size: var(--size-tiny); color: var(--ink-2); }

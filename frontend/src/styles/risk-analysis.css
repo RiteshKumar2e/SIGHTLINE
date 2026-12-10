@@ -1,2 +1,16 @@
-.risk-analysis__step-note { font-size: var(--size-small); color: var(--ink-2); }
-.risk-analysis__rule { font-size: var(--size-small); }
+.risk-analysis__levels { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
+.risk-analysis__level { display: grid; gap: 4px; align-content: start; padding: 14px 16px; }
+.risk-analysis__level + .risk-analysis__level { border-left: 1px solid var(--line); }
+.risk-analysis__level > span { white-space: normal; }
+.risk-analysis__count { font-size: 22px; font-variant-numeric: tabular-nums; }
+.risk-analysis__note { font-size: var(--size-tiny); color: var(--ink-2); }
+.risk-analysis__filter { width: 180px; }
+@media (max-width: 1180px) {
+  .risk-analysis__levels { grid-template-columns: minmax(0, 1fr); }
+  .risk-analysis__level { grid-template-columns: 220px 130px minmax(0, 1fr); align-items: center; padding: 8px 16px; }
+  .risk-analysis__level + .risk-analysis__level { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 720px) {
+  .risk-analysis__level { grid-template-columns: minmax(0, 1fr) auto; }
+  .risk-analysis__level .risk-analysis__note { grid-column: 1 / -1; }
+}

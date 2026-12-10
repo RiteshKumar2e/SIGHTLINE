@@ -1,40 +1,56 @@
 /* Overpass descends from Highway Gothic, the lettering used on road signs. Overpass Mono carries readings. */
 :root {
-  --paper: #f4f1ea;
-  --paper-2: #ebe6da;
-  --line: #cfc8b8;
-  --line-strong: #8d8877;
-  --ink: #23292b;
-  --ink-2: #555d5b;
+  --paper: #f7f8f6;        /* page */
+  --surface: #ffffff;      /* panels, header, sidebar, fields */
+  --sunken: #eef1ee;       /* hover, table stripes, wells */
+  --line: #dde2de;
+  --line-strong: #919b96;  /* field borders, 3:1 on white */
+  --ink: #1d2624;
+  --ink-2: #55605c;        /* 6.2:1 on paper */
   --teal: #0f4a43;
-  --teal-2: #1c6a60;
-  --amber: #8f5a06;        /* text and lines on paper, 4.9:1 */
-  --amber-fill: #e0a030;
-  --brick: #8f2a1c;
-  --stage: #1b2022;        /* surround for road footage */
-  --stage-2: #2a3134;
-  --stage-ink: #ece7db;
-  --stage-ink-2: #aeb3ac;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 20px; --s5: 32px; --s6: 52px;
-  --r-input: 3px;
-  --r-button: 5px;
-  --sans: "Overpass", "Segoe UI", sans-serif;
-  --mono: "Overpass Mono", Consolas, monospace;
-}
+  --teal-2: #17625a;
+  --teal-tint: #e2ece9;
+  --green: #1d6b3c;
+  --green-tint: #e5f0e8;
+  --amber: #875200;        /* text and lines, 5.9:1 on paper */
+  --amber-fill: #dd9a26;
+  --amber-tint: #fbf0da;
+  --orange: #a13f0b;
+  --orange-tint: #fbe9df;
+  --red: #a31621;          /* critical risk and errors only */
+  --red-2: #861019;
+  --red-tint: #fbe9ea;
+  --stage: #141a19;        /* surround for road footage */
+  --stage-2: #27302e;
+  --stage-ink: #eef1ee;
+  --stage-ink-2: #a9b3af;
+  --on-dark: #ffffff;
 
-/* logo, light-background variant; .logo--dark swaps these */
-:root {
-  --logo-road: #0f4a43;
-  --logo-sight: #b9770e;
-  --logo-word: #23292b;
-  --navbar-h: 64px;
-  --sidebar-w: 212px;
-  --content-max: 1480px;
-  --gutter: clamp(18px, 3.4vw, 52px);
-  --gap-col: clamp(22px, 3vw, 44px);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px;
+  --radius: 4px;
+  --radius-panel: 6px;
+  --control: 40px;         /* height of buttons and fields */
   --size-small: 14px;
   --size-tiny: 13px;
-  --warn-tint: #f3e3c0;
-  --on-dark: #f7f4ee;
-  --field: #fbf9f4;
+  --sans: "Overpass", "Segoe UI", sans-serif;
+  --mono: "Overpass Mono", Consolas, monospace;
+
+  --navbar-h: 56px;
+  --sidebar-w: 224px;
+  --sidebar-w-small: 64px;
+  --bottom-nav-h: 60px;
+  --content-max: 1360px;
+  --gutter: clamp(16px, 2.6vw, 40px);
+  --gap-col: clamp(20px, 2.4vw, 32px);
+  --shade: rgb(20 26 25 / 0.5);
+  --lift: 0 6px 24px rgb(20 26 25 / 0.16);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+
+  /* logo on a light background; .logo--dark swaps these */
+  --logo-road: #0f4a43;
+  --logo-sight: #b9770e;
+  --logo-word: #1d2624;
 }

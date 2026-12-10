@@ -1,2 +1,4 @@
+.safe-speed__layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: var(--gap-col); align-items: start; }
 .safe-speed__inputs { display: grid; gap: var(--s4); }
-.safe-speed__formula { font: 16px/1.6 var(--mono); padding: 14px 16px; border: 1px solid var(--line-strong); overflow-x: auto; white-space: nowrap; }
+.safe-speed__formula { font: 16px/1.6 var(--mono); padding: 12px 16px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); overflow-x: auto; white-space: nowrap; }
+@media (max-width: 900px) { .safe-speed__layout { grid-template-columns: minmax(0, 1fr); } }

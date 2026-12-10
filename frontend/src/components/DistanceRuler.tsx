@@ -26,7 +26,7 @@ export function DistanceRuler({ stop, react, credited, estimate, margin }:
       {estimate !== null && credited !== null && <text {...label(X(credited) + 8, 190)} y={39} className="chart__label chart__on-line">{num(credited)} m credited, {num(estimate)} m estimated</text>}
       <text {...label(L, 0)} y={72} className="chart__label">Road needed to stop</text>
       {stop === null ? <text x={L} y={97}>Enter or supply a vehicle speed to compare.</text> : <>
-        <rect x={L} y={80} width={X(react ?? 0) - L} height={24} fill={short ? "var(--amber-fill)" : "#B8B2A0"} />
+        <rect x={L} y={80} width={X(react ?? 0) - L} height={24} fill={short ? "var(--amber-fill)" : "var(--line-strong)"} />
         <rect x={X(react ?? 0)} y={80} width={X(stop) - X(react ?? 0)} height={24} fill={short ? "var(--amber)" : INK} />
         <rect x={X(stop)} y={80} width={X(stop + margin) - X(stop)} height={24} fill="none" stroke={INK} />
         <text x={L} y={121} className="chart__on-line">{react !== null && `Reaction ${num(react)} m, braking ${num(stop - react)} m, margin ${num(margin)} m`}</text>

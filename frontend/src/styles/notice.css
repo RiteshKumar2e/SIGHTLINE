@@ -1,5 +1,8 @@
-.notice { border: 1px solid var(--line-strong); padding: 14px 16px; background: var(--paper-2); }
-.notice--warn { border-color: var(--amber); }
-.notice--small { font-size: var(--size-small); }
+.notice { border: 1px solid var(--line); border-radius: var(--radius-panel); padding: 14px 16px; background: var(--surface); }
+.notice--warn { border-color: var(--amber-fill); background: var(--amber-tint); }
+.notice--bad { border-color: var(--red); background: var(--red-tint); }
+.notice--small { padding: 10px 14px; font-size: var(--size-small); }
 .notice p + p { margin-top: 6px; }
-.mode-tag { justify-self: start; border: 1px solid var(--amber); color: var(--amber); font-weight: 600; font-size: var(--size-small); padding: 3px 9px; }
+.notice__title { font-weight: 700; }
+.mode-tag { justify-self: start; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--sunken); color: var(--ink); font-weight: 600; font-size: var(--size-tiny); padding: 3px 9px; }
+.mode-tag--hypothetical { border-color: var(--amber-fill); background: var(--amber-tint); color: var(--amber); }

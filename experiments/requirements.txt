@@ -1,0 +1,7 @@
+# Offline research only. Running SIGHTLINE needs none of this.
+pydantic>=2.7,<3
+pydantic-settings>=2.3
+numpy>=1.26,<3
+opencv-python-headless>=4.9
+onnxruntime>=1.18
+matplotlib>=3.8

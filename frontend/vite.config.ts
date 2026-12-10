@@ -10,8 +10,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: Number(env.VITE_DEV_PORT) || 5173,
       strictPort: true,
-      proxy: { "/api": { target }, "/ws": { target, ws: true } },
+      proxy: { "/api": { target }, "/socket.io": { target, ws: true } },
     },
-    test: { include: ["src/**/*.test.ts"] },
+    test: { include: ["src/**/*.test.ts"], css: true },
   };
 });

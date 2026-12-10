@@ -5,10 +5,11 @@ import type { Frame } from "../types";
 export type View = "annotated" | "original" | "both";
 const LAYERS = { road: "Road", lanes: "Lane lines", path: "Vehicle path", objects: "Objects" };
 type Layer = keyof typeof LAYERS;
+const ALL: Record<Layer, boolean> = { road: true, lanes: true, path: true, objects: true };
 
 const points = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
 
-function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }) {
+export function Annotations({ frame, on = ALL }: { frame: Pick<Frame, "overlay" | "objects">; on?: Record<Layer, boolean> }) {
   const o = frame.overlay, k = o.width / 960; // keeps strokes and text constant on any frame size
   // the lines can be a few pixels apart, so one label sits above and the other below
   const line = (row: number | null, label: string, dash: boolean) => row !== null && row < o.height && (
@@ -19,7 +20,7 @@ function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }
         strokeWidth={4 * k} paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{label}</text>
     </g>);
   return (
-    <svg viewBox={`0 0 ${o.width} ${o.height}`} aria-hidden="true">
+    <svg className="frame-view__marks" viewBox={`0 0 ${o.width} ${o.height}`} aria-hidden="true">
       {on.road && o.road.map((c, i) => <polygon key={i} points={points(c)} fill="#1C8B7C" fillOpacity={0.34} />)}
       {on.lanes && o.lanes.map((c, i) => <polygon key={i} points={points(c)} fill="#F4F1EA" fillOpacity={0.75} />)}
       {on.path && <>
@@ -30,9 +31,9 @@ function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }
       {on.objects && frame.objects.map((d, i) => {
         const [x1, y1, x2, y2] = d.box;
         return <g key={i}>
-          <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} fill="none" stroke={d.in_path ? "#E0A030" : "#D5D8D2"} strokeWidth={(d.in_path ? 3.5 : 1.5) * k} />
-          {d.in_path && <text x={x1} y={Math.max(y1 - 6 * k, 14 * k)} fontSize={15 * k} fill="#E0A030" stroke="#1B2022" strokeWidth={4 * k}
-            paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{d.label} in path</text>}
+          <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} fill="none" stroke={d.in_path || d.near_path ? "#E0A030" : "#D5D8D2"} strokeWidth={(d.in_path ? 3.5 : 1.5) * k} />
+          {(d.in_path || d.near_path) && <text x={x1} y={Math.max(y1 - 6 * k, 14 * k)} fontSize={15 * k} fill="#E0A030" stroke="#1B2022" strokeWidth={4 * k}
+            paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{d.label} {d.in_path ? "in path" : "near path"}</text>}
         </g>;
       })}
     </svg>
@@ -42,7 +43,7 @@ function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }
 export function FrameView({ frame, src, waiting = "Waiting for the first frame.", children }:
   { frame: Frame | null; src: string | null; waiting?: string; children?: ReactNode }) {
   const [view, setView] = useState<View>("annotated");
-  const [on, setOn] = useState<Record<Layer, boolean>>({ road: true, lanes: true, path: true, objects: true });
+  const [on, setOn] = useState(ALL);
   if (!frame || !src) return <div className="frame-view"><div className="frame-view__empty">{waiting}</div></div>;
   const alt = `Road frame at ${frame.time_s.toFixed(1)} seconds`;
   return (

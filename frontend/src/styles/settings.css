@@ -1,3 +1,5 @@
+.settings__panel { max-width: 1040px; padding-top: 22px; }
 .settings__group { margin-top: var(--s6); }
-.settings__group:first-child { margin-top: 0; }
-.settings__actions { position: sticky; bottom: 0; margin-top: var(--s5); padding: 14px 0; background: var(--paper); border-top: 1px solid var(--ink); }
+.settings__actions { position: sticky; bottom: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: var(--s5); padding: 12px 0; background: var(--paper); border-top: 1px solid var(--line-strong); }
+.settings__models { min-width: 760px; }
+@media (max-width: 820px), (max-height: 500px) { .settings__actions { position: static; } }

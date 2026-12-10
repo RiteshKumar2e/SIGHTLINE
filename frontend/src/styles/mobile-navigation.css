@@ -1,0 +1,8 @@
+/* Bottom navigation and its drawer. Shown on phones only; responsive.css switches it on. */
+.mobile-nav { display: none; position: fixed; inset: auto 0 0; z-index: 3; padding: 0 var(--safe-right) var(--safe-bottom) var(--safe-left); background: var(--surface); border-top: 1px solid var(--line); }
+.mobile-nav__list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); height: var(--bottom-nav-h); }
+.mobile-nav__item.mobile-nav__item { display: grid; place-content: center; justify-items: center; gap: 3px; min-height: 48px; padding: 0 2px; border: 0; border-radius: 0; background: none; color: var(--ink-2); font: 600 12px/1.2 var(--sans); text-decoration: none; text-align: center; }
+.mobile-nav__item.mobile-nav__item[aria-current="page"], .mobile-nav__item.mobile-nav__item[aria-expanded="true"] { color: var(--teal); background: var(--teal-tint); }
+.mobile-nav__more { display: grid; margin: 0; padding: 0; list-style: none; }
+.mobile-nav__link { display: flex; align-items: center; gap: 14px; min-height: 52px; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 600; text-decoration: none; }
+.mobile-nav__link[aria-current="page"] { color: var(--teal); }

@@ -1,93 +1,179 @@
 import { useEffect, useState } from "react";
+import { ConfirmDialog } from "../components/Dialog";
+import { Notice } from "../components/Notice";
 import { NumberField } from "../components/NumberField";
 import { PageHeader } from "../components/PageHeader";
 import { Reading, Readings } from "../components/Readings";
+import { Loading, Tabs } from "../components/Status";
+import { useToast } from "../components/Toasts";
 import { useLoad } from "../hooks/useLoad";
+import { useSystem } from "../hooks/useSystem";
 import { api } from "../services/api";
 import "../styles/settings.css";
 import type { EngineSettings, SettingsResponse } from "../types";
-import { fieldOk, num, parseNumber } from "../utils/format";
+import { fieldOk, num, parseNumber, SEVERITY } from "../utils/format";
+import { DEFAULTS, setPreferences, usePreferences, type Preferences } from "../utils/preferences";
+import { playAlert, prepareSound } from "../utils/sound";
 
 type Spec = [key: string, label: string, unit?: string, optional?: boolean];
-const GROUPS: { title: string; intro: string; fields: Spec[] }[] = [
-  { title: "Camera", intro: "Distances depend on these more than on anything else. Measure the lens height, and use a calibrated focal length if you have one.",
-    fields: [["camera_height_m", "Lens height", "m"], ["hfov_deg", "Horizontal field of view", "degrees"], ["focal_px", "Focal length", "px", true], ["horizon_frac", "Horizon position"]] },
-  { title: "Driver and road", intro: "Assumptions, not measurements. Friction in particular cannot be read from an image.",
-    fields: [["reaction_time_s", "Reaction time", "s"], ["grade", "Gradient"], ["lateral_friction", "Side friction in bends"], ["superelevation", "Superelevation"],
-      ["standstill_margin_m", "Gap left after stopping", "m"], ["night_range_m", "Headlight range", "m"]] },
-  { title: "Decision", intro: "How cautious the advice is. A smaller exceedance share or a larger widening factor gives lower speeds.",
-    fields: [["alpha", "Allowed exceedance share"], ["domain_inflation", "Widening for other cameras and roads"], ["min_confidence", "Minimum road score"],
-      ["posted_limit_kmh", "Posted limit", "km/h", true], ["speed_ceiling_kmh", "Highest speed ever advised", "km/h"], ["fallback_kmh", "Fallback speed", "km/h"]] },
-];
-const ALL = GROUPS.flatMap((g) => g.fields);
+const CAMERA: Spec[] = [["camera_height_m", "Lens height", "m"], ["hfov_deg", "Horizontal field of view", "degrees"], ["focal_px", "Focal length", "px", true], ["horizon_frac", "Horizon position"]];
+const ROAD: Spec[] = [["reaction_time_s", "Reaction time", "s"], ["grade", "Gradient"], ["lateral_friction", "Side friction in bends"], ["superelevation", "Superelevation"],
+  ["standstill_margin_m", "Gap left after stopping", "m"], ["night_range_m", "Headlight range", "m"]];
+const DECISION: Spec[] = [["alpha", "Allowed exceedance share"], ["domain_inflation", "Widening for other cameras"], ["min_confidence", "Minimum road score"],
+  ["posted_limit_kmh", "Posted limit", "km/h", true], ["speed_ceiling_kmh", "Highest speed ever advised", "km/h"], ["fallback_kmh", "Fallback speed", "km/h"]];
+const ALL = [...CAMERA, ...ROAD, ...DECISION];
+const TABS = [["camera", "Camera"], ["processing", "Processing"], ["performance", "Performance"], ["notifications", "Notifications"], ["privacy", "Privacy"], ["application", "Application"]] as const;
+type Tab = (typeof TABS)[number][0];
+const ON_SERVER: Tab[] = ["camera", "processing"];
+const CHOICES = ["horizon_mode", "camera_calibrated", "friction", "light_mode", "use_depth", "detail"];
 const asText = (x: EngineSettings[string]) => (x === null || x === undefined ? "" : String(x));
+const textOf = (s: EngineSettings) => Object.fromEntries([...ALL.map(([k]) => k), "custom_mu"].map((k) => [k, asText(s[k])]));
+const choicesOf = (s: EngineSettings): EngineSettings => Object.fromEntries(CHOICES.map((k) => [k, s[k]]));
 
 export function Settings() {
-  const cfg = useLoad(api.settings), models = useLoad(api.models);
-  const [saved, setSaved] = useState<SettingsResponse | null>(null);
-  const [text, setText] = useState<Record<string, string> | null>(null), [other, setOther] = useState<EngineSettings>({});
-  const [message, setMessage] = useState(""), [error, setError] = useState("");
-  const r = saved ?? cfg.data;
-  const fill = (s: EngineSettings) => {
-    setText(Object.fromEntries([...ALL.map(([k]) => k), "custom_mu"].map((k) => [k, asText(s[k])])));
-    setOther({ horizon_mode: s.horizon_mode, camera_calibrated: s.camera_calibrated, friction: s.friction, light_mode: s.light_mode, use_depth: s.use_depth });
-  };
-  useEffect(() => { if (cfg.data) fill(cfg.data.settings); }, [cfg.data]);
-  if (!r || !text) return <><PageHeader title="Settings" />{cfg.error && <p className="u-error" role="alert">{cfg.error}</p>}</>;
+  const cfg = useLoad(api.settings), toast = useToast();
+  const [tab, setTab] = useState<Tab>("camera"), [r, setR] = useState<SettingsResponse | null>(null);
+  const [text, setText] = useState<Record<string, string>>({}), [other, setOther] = useState<EngineSettings>({});
+  const [error, setError] = useState(""), [busy, setBusy] = useState(false), [askReset, setAskReset] = useState(false);
+  const fill = (s: EngineSettings) => { setText(textOf(s)); setOther(choicesOf(s)); };
+  useEffect(() => { if (cfg.data) { setR(cfg.data); fill(cfg.data.settings); } }, [cfg.data]);
+  if (!r) return <><PageHeader title="Settings" />{cfg.error ? <Notice bad title="Settings could not be loaded"><p>{cfg.error}</p></Notice> : <Loading />}</>;
 
   const limits = (k: string) => {
     const p = r.schema[k], q = p?.anyOf?.find((x) => x.maximum !== undefined) ?? p;
     return { min: q?.minimum ?? q?.exclusiveMinimum, max: q?.maximum };
   };
   const good = ALL.every(([k, , , opt]) => fieldOk(text[k], limits(k).min, limits(k).max, opt)) && (other.friction !== "custom" || fieldOk(text.custom_mu, 0.05, 0.9));
-  const edit = (k: string) => (x: string) => { setText({ ...text, [k]: x }); setMessage(""); };
-  const choose = (k: string, x: string | boolean) => { setOther({ ...other, [k]: x }); setMessage(""); };
+  const dirty = JSON.stringify([text, other]) !== JSON.stringify([textOf(r.settings), choicesOf(r.settings)]);
+  const choose = (k: string, x: string | boolean) => setOther({ ...other, [k]: x });
   const save = async () => {
     setError("");
+    setBusy(true);
     const body: EngineSettings = { ...r.settings, ...other, ...Object.fromEntries(Object.entries(text).map(([k, x]) => [k, parseNumber(x)])) };
     if (body.friction !== "custom") body.custom_mu = null;
     try {
       const x = await api.saveSettings(body);
-      setSaved(x);
+      setR(x);
       fill(x.settings);
-      setMessage("Saved. New analyses will use these values.");
-    } catch (e) { setError((e as Error).message); }
+      toast({ title: "Settings saved", detail: "New analyses and monitoring sessions will use them." });
+    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
-  const c = r.calibration;
+  const fields = (specs: Spec[]) => specs.map(([k, label, unit, opt]) => <NumberField key={k} id={k} label={label} unit={unit} optional={opt} {...limits(k)}
+    value={text[k]} onChange={(x) => setText({ ...text, [k]: x })} help={r.schema[k]?.description} />);
+
   return <>
-    <PageHeader title="Settings" intro="Every engineering assumption in one place. Each analysis keeps a copy of the values it used." />
-    <form onSubmit={(e) => { e.preventDefault(); if (good) save(); }}>
-      {GROUPS.map((g) => <section className="settings__group l-stack" key={g.title}>
-        <div><h2>{g.title}</h2><p className="u-muted">{g.intro}</p></div>
-        <div className="fields">
-          {g.fields.map(([k, label, unit, opt]) => <NumberField key={k} id={k} label={label} unit={unit} optional={opt} {...limits(k)} value={text[k]} onChange={edit(k)} help={r.schema[k]?.description} />)}
-          {g.title === "Driver and road" && <>
-            <div><label htmlFor="light_mode">Time of day</label><select id="light_mode" value={String(other.light_mode)} onChange={(e) => choose("light_mode", e.target.value)}>
-              <option value="auto">Judge from the image</option><option value="day">Day</option><option value="night">Night</option></select>
-              <p className="field__help">Choose night after dark. Street lights can make a night scene look like day to the automatic check.</p></div>
-            <div><label htmlFor="friction">Friction scenario</label><select id="friction" value={String(other.friction)} onChange={(e) => choose("friction", e.target.value)}>
-              {r.friction.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}<option value="custom">Enter a value</option></select></div>
-            {other.friction === "custom" && <NumberField id="custom_mu" label="Friction coefficient" min={0.05} max={0.9} value={text.custom_mu} onChange={edit("custom_mu")} />}</>}
-        </div>
-        {g.title === "Camera" && <div>
-          <label className="choice"><input type="checkbox" checked={other.horizon_mode === "auto"} onChange={(e) => choose("horizon_mode", e.target.checked ? "auto" : "fixed")} />Correct the horizon from lane lines when two are visible</label>
-          <label className="choice"><input type="checkbox" checked={!!other.camera_calibrated} onChange={(e) => choose("camera_calibrated", e.target.checked)} />These camera values were measured, not guessed</label></div>}
-      </section>)}
-      <section className="settings__group l-stack"><h2>Models</h2>
-        {models.error && <p className="u-error">{models.error}</p>}
-        <div className="l-scroll"><table><thead><tr><th>Model</th><th>Used for</th><th>Trained on</th><th>Licence</th><th>State</th></tr></thead><tbody>
-          {models.data?.models.map((m) => <tr key={m.key}><td><code>{m.file}</code></td><td>{m.role}<p className="field__help">{m.caveat}</p></td><td>{m.trained_on}</td><td>{m.license}</td><td>{m.error ?? m.state}</td></tr>)}</tbody></table></div>
-        <label className="choice"><input type="checkbox" checked={!!other.use_depth} onChange={(e) => choose("use_depth", e.target.checked)} />
-          <span>Run the depth cross-check. It gave no measurable gain on KITTI and adds about a second per frame on a small CPU.</span></label>
-      </section>
-      <div className="settings__actions l-row"><button className="button--primary" disabled={!good}>Save settings</button>
-        <button type="button" onClick={() => { fill(r.defaults); setMessage("Defaults filled in. Save to keep them."); }}>Fill in defaults</button>
-        <span role="status">{message}</span>{error && <span className="u-error" role="alert">{error}</span>}</div>
-    </form>
-    <section className="l-section"><h2>Uncertainty margin in use</h2><Readings>
-      <Reading label="Equivalent pitch error covered" value={`${num(c.q_theta_mrad, 1)} mrad`} from={c.calibrated ? `${c.frames} frames. ${c.source}. Multiplied by the widening factor.` : c.source} />
-      <Reading label="Curvature error covered" value={`${num(c.q_kappa_per_km, 1)} per km`} />
-      <Reading label="Longest distance ever credited" value={`${num(c.ceiling_m)} m`} from="Lens height divided by the widened pitch error" />
-    </Readings></section>
+    <PageHeader title="Settings" intro="Camera and processing values are shared by everyone using this server. The other groups belong to this browser." />
+    <Tabs id="settings" label="Settings groups" tabs={TABS} at={tab} onChange={setTab} />
+    <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-${tab}`} className="settings__panel">
+      {ON_SERVER.includes(tab) && <form onSubmit={(e) => { e.preventDefault(); if (good) void save(); }}>
+        {tab === "camera" && <section className="l-stack">
+          <p className="u-muted">Distances depend on these more than on anything else. Measure the lens height, and use a calibrated focal length if you have one.</p>
+          <div className="fields">{fields(CAMERA)}</div>
+          <div><label className="choice"><input type="checkbox" checked={other.horizon_mode === "auto"} onChange={(e) => choose("horizon_mode", e.target.checked ? "auto" : "fixed")} />Correct the horizon from lane lines when two are visible</label>
+            <label className="choice"><input type="checkbox" checked={!!other.camera_calibrated} onChange={(e) => choose("camera_calibrated", e.target.checked)} />These camera values were measured, not guessed</label></div>
+        </section>}
+        {tab === "processing" && <>
+          <section className="l-stack"><div><h2>Driver and road</h2><p className="u-muted">Assumptions, not measurements. Friction in particular cannot be read from an image.</p></div>
+            <div className="fields">{fields(ROAD)}
+              <div><label htmlFor="light_mode" className="field__label">Time of day</label><select id="light_mode" value={String(other.light_mode)} onChange={(e) => choose("light_mode", e.target.value)}>
+                <option value="auto">Judge from the image</option><option value="day">Day</option><option value="night">Night</option></select>
+                <p className="field__help">Choose night after dark. Street lights can make a night scene look like day.</p></div>
+              <div><label htmlFor="friction" className="field__label">Friction scenario</label><select id="friction" value={String(other.friction)} onChange={(e) => choose("friction", e.target.value)}>
+                {r.friction.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}<option value="custom">Enter a value</option></select></div>
+              {other.friction === "custom" && <NumberField id="custom_mu" label="Friction coefficient" min={0.05} max={0.9} value={text.custom_mu} onChange={(x) => setText({ ...text, custom_mu: x })} />}</div></section>
+          <section className="settings__group l-stack"><div><h2>Caution</h2><p className="u-muted">A smaller exceedance share or a larger widening factor gives lower speeds.</p></div><div className="fields">{fields(DECISION)}</div></section>
+          <section className="settings__group l-stack"><h2>Networks for video analysis</h2>
+            <div className="fields"><div><label htmlFor="detail" className="field__label">Detail</label><select id="detail" value={String(other.detail)} onChange={(e) => choose("detail", e.target.value)}>
+              <option value="full">Full, two looks at the road</option><option value="fast">Fast, one look with smaller networks</option></select>
+              <p className="field__help">Only the full networks were checked against reference distances.</p></div></div>
+            <label className="choice"><input type="checkbox" checked={!!other.use_depth} onChange={(e) => choose("use_depth", e.target.checked)} />
+              <span>Run the depth cross-check. It needs an optional model, gave no measurable gain on KITTI, and adds over a second per frame.</span></label></section>
+        </>}
+        {error && <Notice bad title="Settings were not saved"><p>{error}</p></Notice>}
+        <div className="settings__actions"><button className="button--primary" disabled={!good || !dirty || busy} aria-busy={busy}>{busy ? "Saving" : "Save settings"}</button>
+          <button type="button" disabled={!dirty} onClick={() => fill(r.settings)}>Discard changes</button>
+          <button type="button" className="button--plain" onClick={() => setAskReset(true)}>Restore defaults</button>
+          <span className="u-small u-muted" role="status">{!good ? "Correct the marked values to save." : dirty ? "Unsaved changes" : ""}</span></div>
+      </form>}
+      {tab === "camera" && <Margin r={r} />}
+      {tab === "processing" && <Models />}
+      {tab === "performance" && <Performance />}
+      {tab === "notifications" && <Notifications />}
+      {tab === "privacy" && <Privacy />}
+      {tab === "application" && <Application />}
+    </div>
+    <ConfirmDialog open={askReset} title="Fill in the default values?" text="All camera and processing values return to their defaults in this form. Nothing changes on the server until you save." action="Fill in defaults"
+      onClose={() => setAskReset(false)} onConfirm={() => { fill(r.defaults); setAskReset(false); }} />
   </>;
+}
+
+function Margin({ r }: { r: SettingsResponse }) {
+  const c = r.calibration;
+  return <section className="settings__group l-stack"><h2>Uncertainty margin in use</h2><Readings>
+    <Reading label="Camera tilt error covered" value={`${num(c.q_theta_mrad, 1)} mrad`} from={c.calibrated ? `From ${c.frames} frames. ${c.source}. Multiplied by the widening factor.` : c.source} />
+    <Reading label="Curvature error covered" value={`${num(c.q_kappa_per_km, 1)} per km`} />
+    <Reading label="Longest distance ever credited" value={`${num(c.ceiling_m)} m`} from="Lens height divided by the widened tilt error" />
+    {c.check && <Reading label="Held on unseen recordings" value={`${num(c.check.held * 100)} %`} from={`The target was ${num(c.check.target * 100)} %. The 95 % interval runs from ${num(c.check.low * 100)} % to ${num(c.check.high * 100)} %. The margin missed its target, so treat advice as indicative.`} />}
+  </Readings></section>;
+}
+
+function Models() {
+  const models = useLoad(api.models);
+  return <section className="settings__group l-stack"><h2>Models</h2>
+    {models.error && <p className="u-error">{models.error}</p>}
+    <div className="l-scroll"><table className="settings__models"><thead><tr><th>Model</th><th>Used for</th><th>Trained on</th><th>Licence</th><th>State</th></tr></thead><tbody>
+      {models.data?.models.map((m) => <tr key={m.key}><td><code>{m.file}</code></td><td>{m.role}<p className="field__help">{m.caveat}</p></td><td>{m.trained_on}</td><td>{m.license}</td><td>{m.error ?? m.state}</td></tr>)}</tbody></table></div></section>;
+}
+
+const Switch = ({ name, children }: { name: { [K in keyof Preferences]: Preferences[K] extends boolean ? K : never }[keyof Preferences]; children: React.ReactNode }) => {
+  const p = usePreferences();
+  return <label className="choice"><input type="checkbox" checked={p[name]} onChange={(e) => setPreferences({ [name]: e.target.checked })} /><span>{children}</span></label>;
+};
+
+function Performance() {
+  const p = usePreferences(), { status: y } = useSystem();
+  return <><section className="l-stack"><p className="u-muted">These apply the next time monitoring starts on this device. What is reached depends on the server's processor, and the measured rate is shown while monitoring runs.</p>
+    <div className="fields">
+      <div><label htmlFor="resolution" className="field__label">Frame height sent</label><select id="resolution" value={p.resolution} onChange={(e) => setPreferences({ resolution: Number(e.target.value) as Preferences["resolution"] })}>
+        <option value={360}>360 px</option><option value={480}>480 px, recommended</option><option value={720}>720 px</option></select></div>
+      <div><label htmlFor="hz" className="field__label">Target analysis rate</label><select id="hz" value={p.targetHz} onChange={(e) => setPreferences({ targetHz: Number(e.target.value) })}>
+        {[1, 2, 3, 5, 8, 10].map((n) => <option key={n} value={n}>{n} frames per second</option>)}</select><p className="field__help">A limit, not a promise</p></div>
+      <div><label htmlFor="live-detail" className="field__label">Networks for live monitoring</label><select id="live-detail" value={p.detail} onChange={(e) => setPreferences({ detail: e.target.value as Preferences["detail"] })}>
+        <option value="fast">Fast, smaller networks</option><option value="full">Full, about three times slower</option></select><p className="field__help">The fast networks have not been checked against reference distances.</p></div>
+    </div><Switch name="adaptive">Send smaller frames when results arrive late</Switch></section>
+    <section className="settings__group l-stack"><h2>Server now</h2><Readings>
+      <Reading label="Processor" value={y ? `${y.threads} threads` : "n/a"} from={y?.processor ?? "Not connected"} /><Reading label="Processor load" value={y?.cpu_percent != null ? `${num(y.cpu_percent)} %` : "n/a"} />
+      <Reading label="Server memory" value={y ? `${num(y.memory_mb.server)} MB` : "n/a"} /><Reading label="Free memory on the machine" value={y ? `${num(y.memory_mb.free / 1024, 1)} GB` : "n/a"} /></Readings></section></>;
+}
+
+function Notifications() {
+  const p = usePreferences();
+  return <section className="l-stack"><p className="u-muted">A warning is announced once when it begins, or when it becomes more severe. It is not repeated for every frame.</p>
+    <div className="fields"><div><label htmlFor="from" className="field__label">Announce from</label><select id="from" value={p.alertFrom} onChange={(e) => setPreferences({ alertFrom: e.target.value as Preferences["alertFrom"] })}>
+      {(["caution", "warning", "critical"] as const).map((s) => <option key={s} value={s}>{SEVERITY[s]}</option>)}</select></div></div>
+    <div><Switch name="popups">Show a message on screen</Switch>
+      <label className="choice"><input type="checkbox" checked={p.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />Play two short tones</label></div>
+    <div><button disabled={!p.sound} onClick={() => { prepareSound(); window.setTimeout(() => playAlert("warning"), 60); }}>Play a test tone</button></div></section>;
+}
+
+function Privacy() {
+  return <section className="l-stack"><Switch name="record">Record analysed frames during monitoring, so a report can be made. Off by default.</Switch>
+    <Readings>
+      <Reading label="Camera frames" value="Not stored" from="Analysed in memory on your own SIGHTLINE server, then discarded, unless recording is on" />
+      <Reading label="Recorded sessions" value="Until deleted" from="Frames and results stay on the server. Delete them on the Reports page" />
+      <Reading label="Uploaded videos" value="24 hours" from="Then deleted, unless the server owner changed the period" />
+      <Reading label="Location" value="Speed only" from="Used only when GPS speed is chosen. The position itself is never sent" />
+      <Reading label="Analytics and other services" value="None" from="No footage or usage data leaves your server" />
+    </Readings><p className="u-small u-muted">Road footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p></section>;
+}
+
+function Application() {
+  const toast = useToast(), [ask, setAsk] = useState(false);
+  return <section className="l-stack">
+    <div><Switch name="sidebarCollapsed">Start with the side menu collapsed on large screens</Switch><Switch name="keepAwake">Keep the screen on while monitoring, where the browser allows it</Switch></div>
+    <p className="u-small u-muted">On a phone, use the browser's "Add to Home screen" to open SIGHTLINE like an app. It still needs a connection to your server.</p>
+    <div><button className="button--danger" onClick={() => setAsk(true)}>Reset preferences on this device</button></div>
+    <ConfirmDialog open={ask} danger title="Reset preferences?" text="Performance, notification, privacy and application choices in this browser return to their defaults. Server settings and reports are not affected." action="Reset"
+      onClose={() => setAsk(false)} onConfirm={() => { setPreferences(DEFAULTS); setAsk(false); toast({ title: "Preferences reset" }); }} />
+  </section>;
 }

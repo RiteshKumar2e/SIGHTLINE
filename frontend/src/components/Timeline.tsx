@@ -6,7 +6,7 @@ import { clock } from "../utils/format";
 
 const TEAL = "var(--teal)", AMBER = "var(--amber)", INK = "var(--ink)";
 
-const RISK_FILL: Record<Risk, string> = { low: "var(--teal)", moderate: "#8D8877", high: "var(--amber-fill)", critical: "var(--brick)", insufficient: "none" };
+const RISK_FILL: Record<Risk, string> = { low: "var(--green)", moderate: "var(--amber-fill)", high: "var(--orange)", critical: "var(--red)", insufficient: "none" };
 
 /** Recommended speed and speed input over time, with the risk state underneath. Click or use the slider to move. */
 export function Timeline({ frames, at, onSelect }: { frames: Frame[]; at: number; onSelect?: (i: number) => void }) {
@@ -28,8 +28,9 @@ export function Timeline({ frames, at, onSelect }: { frames: Frame[]; at: number
   };
   const cell = (W - L - R) / Math.max(frames.length - 1, 1);
   const pick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if (!onSelect) return;
     const r = e.currentTarget.getBoundingClientRect(), t = t0 + (((e.clientX - r.left) / r.width) * W - L) / (W - L - R) * (t1 - t0);
-    onSelect?.(frames.reduce((b, f, i) => (Math.abs(f.time_s - t) < Math.abs(frames[b].time_s - t) ? i : b), 0));
+    onSelect(frames.reduce((b, f, i) => (Math.abs(f.time_s - t) < Math.abs(frames[b].time_s - t) ? i : b), 0));
   };
   const hasSpeed = frames.some((f) => f.speed.value !== null);
   return (
@@ -44,7 +45,7 @@ export function Timeline({ frames, at, onSelect }: { frames: Frame[]; at: number
         <path d={path((f) => f.speed.value)} fill="none" stroke={AMBER} strokeWidth="2.5" strokeDasharray="7 5" />
         <path d={path((f) => f.recommended_speed.value)} fill="none" stroke={TEAL} strokeWidth="2.5" />
         {frames.map((f, i) => <rect key={f.seq} x={Math.max(X(f.time_s) - cell / 2, L)} y={158} width={Math.max(Math.min(X(f.time_s) + cell / 2, W - R) - Math.max(X(f.time_s) - cell / 2, L) - 0.6, 1)} height={12}
-          fill={RISK_FILL[f.risk]} stroke={f.risk === "insufficient" ? "#8D8877" : "none"} strokeWidth="0.7"><title>{`${clock(f.time_s)} ${i}`}</title></rect>)}
+          fill={RISK_FILL[f.risk]} stroke={f.risk === "insufficient" ? "var(--line-strong)" : "none"} strokeWidth="0.7"><title>{`${clock(f.time_s)} ${i}`}</title></rect>)}
         {frames[at] && <line x1={X(frames[at].time_s)} x2={X(frames[at].time_s)} y1={T} y2={172} stroke={INK} strokeWidth="1.5" />}
         <text x={L} y={190}>{clock(t0)}</text><text x={W - R} y={190} textAnchor="end">{clock(t1)}</text>
       </svg>

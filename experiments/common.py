@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "backend"))
+sys.path.insert(0, str(ROOT / "experiments" / "reference"))
 sys.path.insert(0, str(ROOT / "scripts"))
 
 from app.geometry.camera import Camera  # noqa: E402

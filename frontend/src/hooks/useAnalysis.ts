@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { api, socketUrl } from "../services/api";
+import { api } from "../services/api";
+import { socket } from "../services/socket";
 import type { Analysis, Frame } from "../types";
 
-/** Follows an analysis: status over WebSocket, frames fetched as they appear. */
+/** Follows an analysis: progress is pushed over the socket, frames are fetched as they appear. */
 export function useAnalysis(id: string | undefined) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [frames, setFrames] = useState<Frame[]>([]);
@@ -13,8 +14,7 @@ export function useAnalysis(id: string | undefined) {
     setAnalysis(null); setFrames([]); setError("");
     last.current = -1;
     if (!id) return;
-    let live = true, busy = false, again = false, retry = 0;
-    let ws: WebSocket | null = null;
+    let live = true, busy = false, again = false;
 
     const pull = async () => {
       if (busy) { again = true; return; }
@@ -25,6 +25,7 @@ export function useAnalysis(id: string | undefined) {
           const [a, fs] = await Promise.all([api.analysis(id), api.frames(id, last.current)]);
           if (!live) return;
           setAnalysis(a);
+          setError("");
           if (fs.length) {
             last.current = fs[fs.length - 1].seq;
             setFrames((p) => [...p, ...fs]);
@@ -34,22 +35,17 @@ export function useAnalysis(id: string | undefined) {
         if (live) setError((e as Error).message);
       } finally { busy = false; }
     };
-
-    const connect = () => {
-      ws = new WebSocket(socketUrl(`/ws/analyses/${id}`));
-      let active = true;
-      ws.onmessage = (m) => {
-        retry = 0;
-        active = ["queued", "running"].includes(JSON.parse(m.data).status);
-        pull();
-      };
-      ws.onclose = (e) => {
-        if (live && active && e.code < 4000 && retry < 5) window.setTimeout(() => live && connect(), 500 * 2 ** retry++);
-      };
+    const update = (which: string) => { if (which === id) pull(); };
+    const watch = () => { socket.emit("analysis:watch", id); pull(); };
+    socket.on("analysis:update", update);
+    socket.on("connect", watch); // also after a reconnection
+    if (socket.connected) watch(); else pull();
+    return () => {
+      live = false;
+      socket.off("analysis:update", update);
+      socket.off("connect", watch);
+      if (socket.connected) socket.emit("analysis:unwatch", id);
     };
-    pull();
-    connect();
-    return () => { live = false; ws?.close(); };
   }, [id]);
 
   return { analysis, frames, error };

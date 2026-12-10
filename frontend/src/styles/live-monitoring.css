@@ -1,0 +1,30 @@
+.live-monitoring__states { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+.live-monitoring__layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(310px, 1fr); gap: var(--gap-col); align-items: start; }
+.live-monitoring__main { display: grid; gap: var(--s4); min-width: 0; }
+.live-monitoring__testing { max-width: none; padding: 9px 14px; border: 1px solid var(--amber-fill); border-radius: var(--radius); background: var(--amber-tint); }
+.live-monitoring__stage { position: relative; aspect-ratio: 16 / 9; border-radius: var(--radius-panel); overflow: hidden; background: var(--stage); color: var(--stage-ink); }
+.live-monitoring__video, .live-monitoring__picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.live-monitoring__video--hidden { opacity: 0; }
+.live-monitoring__empty, .live-monitoring__halt { position: absolute; inset: 0; display: grid; place-content: center; padding: 24px; text-align: center; }
+.live-monitoring__empty { color: var(--stage-ink-2); }
+.live-monitoring__empty p { max-width: 44ch; }
+.live-monitoring__halt { background: var(--shade); }
+.live-monitoring__badge { position: absolute; left: 12px; top: 12px; z-index: 1; padding: 4px 10px; border-radius: var(--radius); background: var(--stage); font-size: var(--size-small); font-weight: 600; font-variant-numeric: tabular-nums; }
+.live-monitoring__badge--on::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 8px; border-radius: 50%; background: #58b77a; }
+.live-monitoring__controls { display: flex; flex-wrap: wrap; gap: 10px; }
+.live-monitoring__controls button { min-height: 44px; }
+.live-monitoring__start { min-width: 190px; }
+.live-monitoring__options { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.live-monitoring__views { display: inline-flex; }
+.live-monitoring__views button { border-radius: 0; }
+.live-monitoring__views button + button { margin-left: -1px; }
+.live-monitoring__views button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
+.live-monitoring__views button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
+.live-monitoring__views button[aria-pressed="true"] { position: relative; background: var(--teal-tint); border-color: var(--teal); color: var(--teal); }
+.live-monitoring__setup { display: grid; gap: var(--s4); }
+.live-monitoring__tab { padding-top: 16px; }
+.live-monitoring__filter { width: 180px; }
+.live-monitoring__safety { max-width: none; margin-top: var(--s5); font-size: var(--size-small); color: var(--ink-2); }
+.live-monitoring__glance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+.live-monitoring__glance-speed strong { font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.live-monitoring__glance-speed span { font-size: var(--size-tiny); color: var(--ink-2); }
