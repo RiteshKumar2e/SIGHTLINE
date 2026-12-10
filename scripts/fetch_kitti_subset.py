@@ -14,10 +14,12 @@ from __future__ import annotations
 import argparse
 import http.client
 import io
+import struct
 import sys
 import time
 import urllib.request
 import zipfile
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -123,6 +125,23 @@ def velo_to_image_points(raw: bytes, c: dict, w: int, h: int) -> np.ndarray:
     return xyz.astype(np.float32)
 
 
+def read_small(url: str, infos: list[zipfile.ZipInfo], workers: int = 24) -> list[bytes]:
+    """Read many tiny members with one exact range request each, in parallel."""
+    f = HttpFile(url)
+
+    def one(i: zipfile.ZipInfo) -> bytes:
+        raw = f._fetch(i.header_offset, 30 + len(i.filename) + 200 + i.compress_size)
+        n, m = struct.unpack("<HH", raw[26:30])
+        body = raw[30 + n + m:30 + n + m + i.compress_size]
+        data = zlib.decompress(body, -15) if i.compress_type else body
+        if zlib.crc32(data) != i.CRC:
+            raise OSError(f"{i.filename}: checksum mismatch")
+        return data
+
+    with ThreadPoolExecutor(workers) as ex:
+        return list(ex.map(one, infos))
+
+
 def fetch(date: str, drive: str, per_drive: int, demo: bool) -> str:
     name = f"{date}_drive_{drive}_sync"
     out = ROOT / name
@@ -130,13 +149,14 @@ def fetch(date: str, drive: str, per_drive: int, demo: bool) -> str:
     (out / "velo").mkdir(exist_ok=True)
     c = calib(date)
     w, h = (int(x) for x in c["S_rect_02"])
-    with zipfile.ZipFile(io.BufferedReader(HttpFile(f"{BASE}/{date}_drive_{drive}/{name}.zip"), 1 << 20)) as z:
+    url = f"{BASE}/{date}_drive_{drive}/{name}.zip"
+    with zipfile.ZipFile(io.BufferedReader(HttpFile(url), 1 << 20)) as z:
         root = f"{date}/{name}"
         names = set(z.namelist())
         imgs = sorted(n for n in names if n.startswith(f"{root}/image_02/data/") and n.endswith(".png"))
         ox = sorted(n for n in names if n.startswith(f"{root}/oxts/data/") and n.endswith(".txt"))
         if not (out / "oxts.npy").exists():
-            np.save(out / "oxts.npy", np.array([[float(x) for x in z.read(n).split()] for n in ox]))
+            np.save(out / "oxts.npy", np.array([[float(x) for x in t.split()] for t in read_small(url, [z.getinfo(n) for n in ox])]))
             (out / "timestamps.txt").write_bytes(z.read(f"{root}/oxts/timestamps.txt"))
         if demo:
             chosen = imgs

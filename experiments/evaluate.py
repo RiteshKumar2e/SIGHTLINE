@@ -103,7 +103,7 @@ DEVELOPMENT = ("design", "held_out")
 
 def main():
     res = {}
-    v1 = rows(Config("v1", horizon="fixed"), "held_out")
+    v1 = rows(Config("v1", horizon="fixed", depth=True), "held_out")
     e, t, d, u = table(v1)
     res["first_test"] = dict(data=describe(v1, u), domains=domains(e, t, d, u))
 
@@ -117,7 +117,7 @@ def main():
 
     res["ablation"] = []
     for cfg in (FULL, Config("no far crop", far_crop=False), Config("no object detector", detector=False),
-                Config("no depth cross-check", depth=False), Config("straight corridor", curved=False),
+                Config("with depth cross-check", depth=True), Config("straight corridor", curved=False),
                 Config("fixed horizon", horizon="fixed"), Config("per-frame horizon", horizon="frame")):
         rs, cs = (conf, dev) if cfg is FULL else (rows(cfg, "confirm"), rows(cfg, *DEVELOPMENT))
         e, t, d, us = table(rs)
@@ -185,9 +185,8 @@ def main():
     (RESULTS / "kitti.json").write_text(json.dumps(res, indent=1))
 
     # the shipped margin uses development recordings only, so the confirmation result describes it
-    shipped = rows(Config("shipped", depth=False), *DEVELOPMENT)
-    sc, sd = scores(shipped)
-    kc, _ = kappa_scores(shipped)
+    sc, sd = scores(dev)
+    kc, _ = kappa_scores(dev)
     (ROOT / "backend/app/uncertainty/calibration.json").write_text(json.dumps(dict(
         source=f"KITTI raw, {len(set(sd))} recordings, LiDAR and GPS/IMU reference",
         scores_theta_rad=[round(float(x), 6) for x in np.sort(sc)], scores_kappa_per_m=[round(float(x), 7) for x in np.sort(kc)])))

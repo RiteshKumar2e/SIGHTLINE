@@ -18,12 +18,12 @@ class Config:
     name: str
     far_crop: bool = True
     detector: bool = True
-    depth: bool = True
+    depth: bool = False  # off by default in the application too
     curved: bool = True
     horizon: str = "tracked"  # "tracked" as shipped, "frame" without smoothing, "fixed" as calibrated
 
 
-FULL = Config("full")
+FULL = Config("shipped")
 
 
 @dataclass

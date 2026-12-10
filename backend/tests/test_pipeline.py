@@ -133,3 +133,22 @@ def test_fog_range_from_synthetic_koschmieder_profile():
 
 def test_clear_scene_has_no_fog_range():
     assert assess(scene(), Camera.from_fov(W, H, 70, 1.3)).fog_range is None
+
+
+def test_shaded_road_under_a_bright_sky_is_not_night():
+    img = (scene() * 0.15).astype(np.uint8)
+    img[:90, 200:440] = 235
+    assert run(FakeModels(60), img).light != "night"
+
+
+def test_object_cut_off_by_the_frame_is_refused_but_still_lowers_the_advice():
+    h = scene().shape[0]
+    arm = Detection("person", 0.9, (200.0, h - 60.0, 440.0, float(h)))
+    r = run(FakeModels(0, objects=[arm]), scene())
+    assert not r.valid and r.risk == "insufficient"
+    assert r.recommended_speed.value < 5
+
+
+def test_declared_night_applies_the_headlight_range_to_a_bright_image():
+    r = run(FakeModels(60), light_mode="night", night_range_m=30)
+    assert r.light == "night" and r.clear_distance.value == pytest.approx(30)

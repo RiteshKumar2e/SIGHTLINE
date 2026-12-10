@@ -1,0 +1,4 @@
+.fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 18px 24px; align-items: start; }
+.field__help { margin-top: 3px; font-size: var(--size-small); font-weight: 400; color: var(--ink-2); }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 5px 0; font-weight: 400; }
+.choice input { margin-top: 3px; }

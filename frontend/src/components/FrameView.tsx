@@ -1,5 +1,6 @@
-import { useState } from "react";
-import type { Frame } from "../services/types";
+import { useState, type ReactNode } from "react";
+import "../styles/frame-view.css";
+import type { Frame } from "../types";
 
 export type View = "annotated" | "original" | "both";
 const LAYERS = { road: "Road", lanes: "Lane lines", path: "Vehicle path", objects: "Objects" };
@@ -9,11 +10,12 @@ const points = (p: number[][]) => p.map((q) => q.join(",")).join(" ");
 
 function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }) {
   const o = frame.overlay, k = o.width / 960; // keeps strokes and text constant on any frame size
+  // the lines can be a few pixels apart, so one label sits above and the other below
   const line = (row: number | null, label: string, dash: boolean) => row !== null && row < o.height && (
     <g>
       <line x1={o.width * 0.26} x2={o.width * 0.74} y1={row} y2={row} stroke={dash ? "#E0A030" : "#F4F1EA"} strokeWidth={2.5 * k}
         strokeDasharray={dash ? `${9 * k} ${5 * k}` : undefined} />
-      <text x={o.width * 0.745} y={row + 5 * k} fontSize={15 * k} fill={dash ? "#E0A030" : "#F4F1EA"} stroke="#1B2022"
+      <text x={o.width * 0.745} y={row + (dash ? 14 : -4) * k} fontSize={15 * k} fill={dash ? "#E0A030" : "#F4F1EA"} stroke="#1B2022"
         strokeWidth={4 * k} paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{label}</text>
     </g>);
   return (
@@ -37,20 +39,21 @@ function Annotations({ frame, on }: { frame: Frame; on: Record<Layer, boolean> }
   );
 }
 
-export function FrameView({ frame, src, children }: { frame: Frame | null; src: string | null; children?: React.ReactNode }) {
+export function FrameView({ frame, src, waiting = "Waiting for the first frame.", children }:
+  { frame: Frame | null; src: string | null; waiting?: string; children?: ReactNode }) {
   const [view, setView] = useState<View>("annotated");
   const [on, setOn] = useState<Record<Layer, boolean>>({ road: true, lanes: true, path: true, objects: true });
-  if (!frame || !src) return <div className="stage"><div className="empty">Waiting for the first frame.</div></div>;
+  if (!frame || !src) return <div className="frame-view"><div className="frame-view__empty">{waiting}</div></div>;
   const alt = `Road frame at ${frame.time_s.toFixed(1)} seconds`;
   return (
-    <div className="stage">
-      <div className={`views${view === "both" ? " two" : ""}`}>
-        {view !== "annotated" && <figure><img src={src} alt={alt} /><figcaption>Original</figcaption></figure>}
-        {view !== "original" && <figure><img src={src} alt={`${alt}, annotated`} /><Annotations frame={frame} on={on} /><figcaption>Annotated</figcaption></figure>}
+    <div className="frame-view">
+      <div className={`frame-view__images${view === "both" ? " frame-view__images--both" : ""}`}>
+        {view !== "annotated" && <figure className="frame-view__figure"><img src={src} alt={alt} /><figcaption>Original</figcaption></figure>}
+        {view !== "original" && <figure className="frame-view__figure"><img src={src} alt={`${alt}, annotated`} /><Annotations frame={frame} on={on} /><figcaption>Annotated</figcaption></figure>}
       </div>
       {children}
-      <div className="bar">
-        <span className="group" role="group" aria-label="View">
+      <div className="frame-view__bar">
+        <span className="frame-view__modes" role="group" aria-label="View">
           {(["annotated", "original", "both"] as View[]).map((v) =>
             <button key={v} aria-pressed={view === v} onClick={() => setView(v)}>{{ annotated: "Annotated", original: "Original", both: "Side by side" }[v]}</button>)}
         </span>

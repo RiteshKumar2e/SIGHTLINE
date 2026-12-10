@@ -1,0 +1,19 @@
+/* Shape and text carry the risk state. Colour only supports them. */
+.risk-mark { display: inline-flex; align-items: center; gap: 9px; font-weight: 700; white-space: nowrap; }
+.risk-mark__shape { width: 14px; height: 14px; border: 2px solid currentColor; flex: none; }
+.risk-mark--low { color: var(--teal); }
+.risk-mark--low .risk-mark__shape { border-radius: 50%; }
+.risk-mark--moderate .risk-mark__shape { background: linear-gradient(to top, currentColor 50%, transparent 50%); }
+.risk-mark--high { color: var(--amber); }
+.risk-mark--high .risk-mark__shape { background: var(--amber-fill); transform: rotate(45deg); }
+.risk-mark--critical { color: var(--brick); }
+.risk-mark--critical .risk-mark__shape { background: currentColor; transform: rotate(45deg); }
+.risk-mark--insufficient { color: var(--ink-2); }
+.risk-mark--insufficient .risk-mark__shape { border-style: dashed; }
+
+.verdict { padding: 14px 16px; border: 1px solid var(--line-strong); }
+.verdict .risk-mark { font-size: 19px; }
+.verdict__text { margin-top: 6px; }
+.verdict--high { background: var(--warn-tint); border-color: var(--amber); }
+.verdict--critical { background: var(--brick); border-color: var(--brick); color: var(--on-dark); }
+.verdict--critical .risk-mark { color: inherit; }

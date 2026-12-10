@@ -21,3 +21,20 @@
   --sans: "Overpass", "Segoe UI", sans-serif;
   --mono: "Overpass Mono", Consolas, monospace;
 }
+
+/* logo, light-background variant; .logo--dark swaps these */
+:root {
+  --logo-road: #0f4a43;
+  --logo-sight: #b9770e;
+  --logo-word: #23292b;
+  --navbar-h: 64px;
+  --sidebar-w: 212px;
+  --content-max: 1480px;
+  --gutter: clamp(18px, 3.4vw, 52px);
+  --gap-col: clamp(22px, 3vw, 44px);
+  --size-small: 14px;
+  --size-tiny: 13px;
+  --warn-tint: #f3e3c0;
+  --on-dark: #f7f4ee;
+  --field: #fbf9f4;
+}

@@ -1,0 +1,13 @@
+.chart { width: 100%; height: auto; overflow: visible; }
+.chart text { font: 12px var(--sans); fill: var(--ink-2); }
+.chart .chart__label { fill: var(--ink); font-weight: 600; }
+.chart .chart__label--teal { fill: var(--teal); }
+.chart .chart__label--amber { fill: var(--amber); }
+.chart .chart__on-line { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.chart__grid { stroke: var(--line); }
+.chart--clickable { cursor: pointer; }
+.chart--plan { max-width: 400px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 6px; font-size: var(--size-small); }
+.chart-legend__item { display: inline-flex; gap: 8px; align-items: center; }
+.bars__plot { width: 42%; }
+.bars__plot svg { width: 100%; height: 12px; margin-top: 6px; }

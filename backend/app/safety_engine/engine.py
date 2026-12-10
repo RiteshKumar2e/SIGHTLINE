@@ -88,16 +88,18 @@ def classify(v: float | None, r: SafetyResult) -> tuple[RiskState, str]:
         raise ValueError("speed must be a finite, non-negative number")
     if not r.valid or r.speed is None:
         return RiskState.INSUFFICIENT, "Perception was not reliable enough to assess risk."
-    k = lambda s: f"{ms_to_kmh(s):.0f} km/h"
+    # limits round down, as everywhere else; the vehicle speed rounds to nearest
+    k = lambda s: f"{math.floor(ms_to_kmh(s) + 1e-6)} km/h"
+    now = f"{ms_to_kmh(v):.0f} km/h"
     if v > r.speed_point:
-        return RiskState.CRITICAL, (f"{k(v)} is above {k(r.speed_point)}, the speed supported by the best estimate "
+        return RiskState.CRITICAL, (f"{now} is above {k(r.speed_point)}, the speed supported by the best estimate "
                                     f"before any uncertainty margin. Limiting factor: {r.limiting}.")
     if v > r.speed:
-        return RiskState.HIGH, (f"{k(v)} is above the conservative limit of {k(r.speed)}. "
+        return RiskState.HIGH, (f"{now} is above the conservative limit of {k(r.speed)}. "
                                 f"Limiting factor: {r.limiting}.")
     if v > MODERATE_FRACTION * r.speed:
-        return RiskState.MODERATE, f"{k(v)} is close to the conservative limit of {k(r.speed)}."
-    return RiskState.LOW, f"{k(v)} is below the conservative limit of {k(r.speed)}."
+        return RiskState.MODERATE, f"{now} is close to the conservative limit of {k(r.speed)}."
+    return RiskState.LOW, f"{now} is below the conservative limit of {k(r.speed)}."
 
 
 def stopping_at(v: float | None, x: SafetyInputs) -> float | None:

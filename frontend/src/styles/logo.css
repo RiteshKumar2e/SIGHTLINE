@@ -1,0 +1,9 @@
+/* Artwork lives once in components/logoArtwork.ts. Size and colours are set here. */
+.logo { display: block; height: 32px; width: auto; flex: none; }
+.logo__road { fill: var(--logo-road); }
+.logo__sight { fill: var(--logo-sight); }
+.logo__word { fill: var(--logo-word); }
+.logo--small { height: 22px; }
+.logo--large { height: 46px; }
+.logo--dark { --logo-road: #8fbfb3; --logo-sight: #d9a441; --logo-word: #f4f1ea; }
+.logo--mono { --logo-road: currentColor; --logo-sight: currentColor; --logo-word: currentColor; }

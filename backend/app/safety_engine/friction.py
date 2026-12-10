@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import numpy as np
 
 # IRC 66-1976, Table 1: design coefficient of longitudinal friction by speed (km/h).
+# IRC 73-2023, clause 5.3.4, keeps the same range (0.40 at 20 km/h to 0.35 at 100 km/h).
 IRC66_SPEED = np.array([20, 25, 30, 40, 50, 60, 65, 80, 100], float)
 IRC66_MU = np.array([0.40, 0.40, 0.40, 0.38, 0.37, 0.36, 0.36, 0.35, 0.35], float)
 
@@ -30,11 +31,11 @@ class FrictionScenario:
 SCENARIOS: dict[str, FrictionScenario] = {
     s.key: s
     for s in (
-        FrictionScenario("irc66", "IRC 66 design values (0.40 to 0.35)", None, "IRC 66-1976, Table 1"),
+        FrictionScenario("irc66", "IRC design values (0.40 to 0.35)", None, "IRC 66-1976 Table 1, range kept in IRC 73-2023"),
         FrictionScenario("wet_worn", "Wet or worn surface (0.25)", 0.25,
-                         "Engineering assumption, below the IRC 66 design values"),
+                         "Engineering assumption, below the IRC design values"),
         FrictionScenario("loose", "Loose gravel, mud or silt (0.20)", 0.20,
-                         "Engineering assumption, below the IRC 66 design values"),
+                         "Engineering assumption, below the IRC design values"),
     )
 }
 

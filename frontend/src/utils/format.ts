@@ -38,3 +38,10 @@ export function parseNumber(text: string): number | null {
   const v = Number(t);
   return Number.isFinite(v) ? v : null;
 }
+
+/** Whether a text field holds a usable number. Blank is fine only when the field is optional. */
+export function fieldOk(text: string, min?: number, max?: number, optional = false): boolean {
+  const v = parseNumber(text);
+  if (v === null) return optional && text.trim() === "";
+  return v >= (min ?? -Infinity) && v <= (max ?? Infinity);
+}

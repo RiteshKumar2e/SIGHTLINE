@@ -1,18 +1,18 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { Empty, PageHead } from "../components/ui";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useAnalysis } from "../hooks/useAnalysis";
+import { useLoad } from "../hooks/useLoad";
 import { api } from "../services/api";
-import { when } from "../services/format";
-import { useAnalysis, useLoad } from "../services/hooks";
-import type { Analysis, Frame } from "../services/types";
+import type { Analysis, Frame } from "../types";
+import { clearCurrentId, currentId, setCurrentId } from "../utils/current";
+import { when } from "../utils/format";
+import { Notice } from "./Notice";
+import { PageHeader } from "./PageHeader";
 
-const KEY = "sightline.analysis";
-export const currentId = () => localStorage.getItem(KEY);
-export const setCurrentId = (id: string) => localStorage.setItem(KEY, id);
+type Render = (a: Analysis, frames: Frame[], at: number, setAt: (i: number) => void) => ReactNode;
 
-/** Page frame for views of one stored analysis: picks it from the URL, or the newest one. */
-export function AnalysisPage({ base, title, intro, children }:
-  { base: string; title: string; intro: string; children: (a: Analysis, f: Frame[], at: number, setAt: (i: number) => void) => ReactNode }) {
+/** Frame for pages about one stored analysis. Takes it from the URL, or opens the newest one. */
+export function AnalysisPage({ base, title, intro, children }: { base: string; title: string; intro: string; children: Render }) {
   const { id } = useParams();
   const go = useNavigate();
   const list = useLoad(api.analyses);
@@ -22,26 +22,21 @@ export function AnalysisPage({ base, title, intro, children }:
   useEffect(() => {
     if (!id && list.data?.length) go(`${base}/${list.data[0].id}`, { replace: true });
   }, [id, list.data, base, go]);
-  useEffect(() => {
-    setAt(0);
-    if (id) setCurrentId(id);
-  }, [id]);
-  useEffect(() => {
-    if (error && id === currentId()) localStorage.removeItem(KEY);
-  }, [error, id]);
+  useEffect(() => { setAt(0); if (id) setCurrentId(id); }, [id]);
+  useEffect(() => { if (error && id === currentId()) clearCurrentId(); }, [error, id]);
 
-  const i = Math.min(at, Math.max(frames.length - 1, 0));
+  const problem = error || list.error;
   return <>
-    <PageHead title={title} intro={intro}>
-      {!!list.data?.length && <div className="pick"><label htmlFor="pick">Analysis</label>
+    <PageHeader title={title} intro={intro}>
+      {!!list.data?.length && <div className="page-header__pick"><label htmlFor="pick">Analysis</label>
         <select id="pick" value={id ?? ""} onChange={(e) => go(`${base}/${e.target.value}`)}>
           {!list.data.some((a) => a.id === id) && <option value={id ?? ""}>Select an analysis</option>}
           {list.data.map((a) => <option key={a.id} value={a.id}>{a.name}, {when(a.created)}</option>)}
         </select></div>}
-    </PageHead>
-    {(error || list.error) && <p className="error">{error || list.error}</p>}
-    {list.data && !list.data.length && <Empty>No video has been analysed yet. Start one under <a href="/live">Live analysis</a>.</Empty>}
-    {analysis && !frames.length && <Empty>{analysis.error ?? "The analysis has started. The first frame will appear here."}</Empty>}
-    {analysis && frames.length > 0 && children(analysis, frames, i, setAt)}
+    </PageHeader>
+    {problem && <p className="u-error" role="alert">{problem}</p>}
+    {list.data && !list.data.length && <Notice><p>No video has been analysed yet. Start one under <Link to="/live">Live analysis</Link>.</p></Notice>}
+    {analysis && !frames.length && <Notice><p>{analysis.error ?? "The analysis has started. The first frame will appear here."}</p></Notice>}
+    {analysis && frames.length > 0 && children(analysis, frames, Math.min(at, frames.length - 1), setAt)}
   </>;
 }

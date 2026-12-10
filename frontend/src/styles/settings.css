@@ -1,0 +1,3 @@
+.settings__group { margin-top: var(--s6); }
+.settings__group:first-child { margin-top: 0; }
+.settings__actions { position: sticky; bottom: 0; margin-top: var(--s5); padding: 14px 0; background: var(--paper); border-top: 1px solid var(--ink); }

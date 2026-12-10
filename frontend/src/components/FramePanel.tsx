@@ -1,24 +1,26 @@
-import { Advice, Reading, SpeedMode, Verdict } from "../components/ui";
-import { MISSING, num } from "../services/format";
-import type { Frame } from "../services/types";
+import type { Frame } from "../types";
+import { MISSING, num } from "../utils/format";
+import { Notice, SpeedMode, type SpeedSource } from "./Notice";
+import { FrameAdvice, QuantityReading, Reading, Readings } from "./Readings";
+import { Verdict } from "./RiskMark";
 
 /** The readings that go beside the road image, in order of importance. */
-export function FramePanel({ frame, source }: { frame: Frame; source: "none" | "simulated" | "log" }) {
+export function FramePanel({ frame: f, source }: { frame: Frame; source: SpeedSource }) {
+  const low = f.clear_distance.lower;
   return (
-    <div className="stack">
-      <Advice frame={frame} />
-      <Verdict risk={frame.risk} text={frame.risk_text} />
-      {frame.reasons.length > 0 && <div className="notice warn small">{frame.reasons.map((r) => <p key={r}>{r}</p>)}</div>}
+    <div className="l-stack">
+      <FrameAdvice frame={f} />
+      <Verdict risk={f.risk} text={f.risk_text} />
+      {f.reasons.length > 0 && <Notice warn small>{f.reasons.map((r) => <p key={r}>{r}</p>)}</Notice>}
       <SpeedMode source={source} />
-      <dl className="readings">
-        <Reading label="Vehicle speed" q={frame.speed} />
-        <Reading label="Clear distance, best estimate" q={frame.clear_distance}>{frame.valid ? "One camera, flat-road model" : "Shown for reference. Too uncertain to use"}</Reading>
-        <div><dt>Clear distance, credited</dt><dd>{num(frame.clear_distance.lower)}{frame.clear_distance.lower !== null && " m"}</dd>
-          <p className="from">{frame.clear_distance.lower === null ? "Not available" : `Calculated. ${frame.clear_distance.note}`}</p></div>
-        <Reading label="Stopping distance at vehicle speed" q={frame.stopping_distance} />
-        <div><dt>Road recognition score</dt><dd>{frame.confidence.value === null ? MISSING : num(frame.confidence.value, 2)}</dd>
-          <p className="from">Estimated. Network score along the vehicle path, from 0 to 1. It is not a probability of safety.</p></div>
-      </dl>
+      <Readings>
+        <QuantityReading label="Vehicle speed" q={f.speed} />
+        <QuantityReading label="Clear distance, best estimate" q={f.clear_distance} note={f.valid ? "One camera, flat-road model" : "Shown for reference. Too uncertain to use"} />
+        <Reading label="Clear distance, credited" value={low === null ? MISSING : `${num(low)} m`} from={low === null ? "Not available" : `Calculated. ${f.clear_distance.note}`} />
+        <QuantityReading label="Stopping distance at vehicle speed" q={f.stopping_distance} />
+        <Reading label="Road recognition score" value={f.confidence.value === null ? MISSING : num(f.confidence.value, 2)}
+          from="Estimated. Network score along the vehicle path, from 0 to 1. It is not a probability of safety." />
+      </Readings>
     </div>
   );
 }

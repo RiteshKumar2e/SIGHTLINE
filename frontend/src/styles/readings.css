@@ -1,0 +1,12 @@
+.advice { display: grid; grid-template-columns: auto 1fr; gap: 2px 18px; align-items: end; }
+.advice__value { font: 700 92px/0.86 var(--sans); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.advice__unit { font-size: 17px; line-height: 1.3; padding-bottom: 2px; }
+.advice__note { grid-column: 1 / -1; margin-top: 10px; font-size: var(--size-small); color: var(--ink-2); }
+.advice--fallback .advice__value { color: var(--ink-2); }
+
+.readings { border-top: 1px solid var(--ink); }
+.readings__row { display: grid; grid-template-columns: 1fr auto; gap: 0 14px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.readings__label { font-size: 15px; }
+.readings__value { font-family: var(--mono); text-align: right; }
+.readings__from { grid-column: 1 / -1; font-size: var(--size-tiny); line-height: 1.4; color: var(--ink-2); }
+@media (max-width: 600px) { .advice__value { font-size: 74px; } }

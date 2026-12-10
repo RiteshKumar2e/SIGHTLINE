@@ -1,0 +1,2 @@
+.safe-speed__inputs { display: grid; gap: var(--s4); }
+.safe-speed__formula { font: 16px/1.6 var(--mono); padding: 14px 16px; border: 1px solid var(--line-strong); overflow-x: auto; white-space: nowrap; }

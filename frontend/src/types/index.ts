@@ -60,7 +60,7 @@ export type EngineSettings = Record<string, number | string | boolean | null>;
 export interface SettingsResponse {
   settings: EngineSettings;
   defaults: EngineSettings;
-  schema: Record<string, { description?: string; minimum?: number; maximum?: number; anyOf?: { minimum?: number; maximum?: number }[] }>;
+  schema: Record<string, { description?: string; minimum?: number; exclusiveMinimum?: number; maximum?: number; anyOf?: { minimum?: number; exclusiveMinimum?: number; maximum?: number }[] }>;
   friction: { key: string; label: string; source: string }[];
   calibration: {
     calibrated: boolean; source: string; frames: number; q_theta_mrad: number; q_kappa_per_km: number; ceiling_m: number;
@@ -69,7 +69,7 @@ export interface SettingsResponse {
 
 export interface VideoInfo { width: number; height: number; fps: number; frames: number; duration_s: number }
 export interface Video {
-  id: string; name: string; info: VideoInfo; has_speed_log: boolean; source: string; suggested?: EngineSettings;
+  id: string; name: string; info: VideoInfo; has_speed_log: boolean; source: string; suggested?: EngineSettings; sample?: Sample;
 }
 
 export interface Summary {

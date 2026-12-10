@@ -109,7 +109,7 @@ class Analyzer:
             raise ValueError("frame size changed or the frame is empty")
         s, tick, ms = self.s, time.perf_counter, {}
         t0 = tick()
-        cond = assess(bgr, self.cam)
+        cond = assess(bgr, self.cam, None if s.light_mode == "auto" else s.light_mode)
         masks = self.models.get("yolop")(bgr, self.cam.horizon)
         ms["road"] = (tick() - t0) * 1e3; t1 = tick()
         objects = self.models.get("yolox")(bgr) + masks.vehicles
@@ -140,6 +140,9 @@ class Analyzer:
         rho = cd.rho
         if rho is None:
             reasons.append(cd.reason)
+        elif cd.reason:  # the distance may still lower the advice, but it is not a usable estimate
+            reasons.append(cd.reason)
+            rho = None
         elif cd.confidence < s.min_confidence and cd.nearest is None:
             reasons.append(f"Road recognition confidence {cd.confidence:.2f} is below the required {s.min_confidence:.2f}.")
             rho = None

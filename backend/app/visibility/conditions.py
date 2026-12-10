@@ -52,7 +52,7 @@ def fog_visibility(gray: np.ndarray, road: np.ndarray | None, cam: Camera, scale
     return 3.0 / k if k > 0 else None
 
 
-def assess(bgr: np.ndarray, cam: Camera) -> Conditions:
+def assess(bgr: np.ndarray, cam: Camera, declared: str | None = None) -> Conditions:
     s = max(1.0, bgr.shape[1] / 480)
     small = cv2.resize(bgr, (round(bgr.shape[1] / s), round(bgr.shape[0] / s)), interpolation=cv2.INTER_AREA)
     gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
@@ -62,8 +62,11 @@ def assess(bgr: np.ndarray, cam: Camera) -> Conditions:
     vh = int(np.clip(cam.horizon / s, 0.15 * h, 0.85 * h))
     band = gray[int(max(0, vh - 0.12 * h)):int(min(h, vh + 0.08 * h))].astype(np.float32)
     contrast = float(np.abs(cv2.Sobel(band, cv2.CV_32F, 1, 0, ksize=3)).mean() / 4)
-    upper = float(np.median(gray[:max(vh, 4)]))
-    light = "night" if luma < 50 and upper < 70 else "dim" if luma < 75 else "day"
+    # a shaded road under a bright sky is dark in the median but is not night
+    upper, sky = np.percentile(gray[:max(vh, 4)], [50, 92])
+    light = "night" if luma < 50 and upper < 70 and sky < 130 else "dim" if luma < 75 else "day"
+    # street lamps and auto-exposure defeat every brightness rule we tried, so a declaration wins
+    light = declared or light
     haze = light != "night" and contrast < 2.5
     fog = fog_visibility(gray, None, cam, s) if haze else None
     return Conditions(light, haze, fog if fog and math.isfinite(fog) else None, luma, sharp, contrast)

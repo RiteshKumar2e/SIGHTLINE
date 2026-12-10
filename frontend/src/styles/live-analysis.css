@@ -1,0 +1,9 @@
+.live-analysis__modes { display: flex; border-bottom: 1px solid var(--ink); margin-bottom: var(--s5); }
+.live-analysis__mode.live-analysis__mode { border: 1px solid transparent; border-bottom: 0; border-radius: var(--r-button) var(--r-button) 0 0; }
+.live-analysis__mode.live-analysis__mode[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.live-analysis__sample { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.live-analysis__credit { font-size: var(--size-tiny); color: var(--ink-2); }
+.live-analysis__progress { display: flex; gap: 14px; align-items: center; margin-bottom: var(--s4); }
+.live-analysis__progress progress { flex: 1; height: 10px; accent-color: var(--teal); }
+.live-analysis__source { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+@media (max-width: 600px) { .live-analysis__sample { grid-template-columns: 1fr; } }

@@ -1,0 +1,4 @@
+.about__prose { display: grid; gap: 12px; }
+.about__prose ul, .about__prose ol { padding-left: 22px; max-width: 68ch; }
+.about__prose li + li { margin-top: 6px; }
+.about__logo { margin-bottom: var(--s4); }

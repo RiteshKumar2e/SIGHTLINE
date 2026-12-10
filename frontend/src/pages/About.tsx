@@ -1,0 +1,67 @@
+import type { ReactNode } from "react";
+import { PageHeader } from "../components/PageHeader";
+import { SightlineLogo } from "../components/SightlineLogo";
+import "../styles/about.css";
+
+const REFERENCES: [text: string, href: string][] = [
+  ["IRC 66-1976. Recommended practice for sight distance on rural highways. Indian Roads Congress.", "https://law.resource.org/pub/in/bis/irc/translate/irc.gov.in.066.1976.html"],
+  ["IRC 73-2023. Geometric design standards for non-urban (rural) roads. Indian Roads Congress.", "https://archive.org/details/irc-73-2023-geometric-design-standards-for-non-urban-rural-roads"],
+  ["Hautière et al., 2006. Automatic fog detection and estimation of visibility distance through use of an onboard camera.", "https://doi.org/10.1007/s00138-005-0011-1"],
+  ["Gallen et al., 2013. Supporting drivers in keeping safe speed in adverse weather conditions by mitigating the risk level.", "https://doi.org/10.1109/TITS.2013.2262523"],
+  ["Stein, Mano and Shashua, 2003. Vision-based ACC with a single camera: bounds on range and range rate accuracy.", "https://doi.org/10.1109/IVS.2003.1212895"],
+  ["Lei et al., 2018. Distribution-free predictive inference for regression.", "https://doi.org/10.1080/01621459.2017.1307116"],
+  ["Geiger et al., 2012. Are we ready for autonomous driving? The KITTI vision benchmark suite.", "https://doi.org/10.1109/CVPR.2012.6248074"],
+];
+
+const Part = ({ title, children }: { title: string; children: ReactNode }) =>
+  <section className="l-section"><h2>{title}</h2><div className="about__prose">{children}</div></section>;
+
+export function About() {
+  return <>
+    <SightlineLogo size="large" className="about__logo" />
+    <PageHeader title="About" intro="A research prototype that estimates how fast a driver could go and still stop within the road a camera can see." />
+
+    <Part title="Purpose">
+      <p>On many Indian rural roads a sign gives one speed for every hour and every kind of weather. A sharp bend, a crest, night or fog can leave less clear road than that speed needs. SIGHTLINE measures the clear road ahead in a dashcam image, allows for how wrong that measurement may be, and works back to a speed.</p>
+      <p>It gives advice to a person. It does not steer or brake, and it does not replace posted limits or the driver's judgement.</p>
+    </Part>
+
+    <Part title="Method">
+      <ol>
+        <li>A segmentation network marks drivable road and lane lines. A detector finds vehicles, people and animals.</li>
+        <li>The camera's height and horizon turn image rows into distance on a flat road. The distance ends where the vehicle's corridor first leaves visible road, meets an object, or reaches the limit set by fog or headlights.</li>
+        <li>A margin learned from recordings with laser-measured distances shortens that figure. The margin acts as a small camera tilt, so a far estimate loses much more than a near one.</li>
+        <li>The stopping-distance formula used by the Indian Roads Congress (IRC 66 and IRC 73) is solved for speed using the shortened distance. Bends add a second limit, and the lower one is used.</li>
+        <li>Advice drops at once when the view closes and rises slowly when it opens. If perception is unreliable, the last clear distance is used up as the vehicle moves.</li>
+      </ol>
+      <p>With reaction time t, friction μ, gradient G and speed v, stopping distance is v × t + v² / (2 × g × (μ + G)).</p>
+    </Part>
+
+    <Part title="Limitations">
+      <ul>
+        <li>Accuracy was checked on German recordings from KITTI. No labelled Indian rural recording has been tested, so the margin is widened for other cameras by an assumed factor.</li>
+        <li>Distances assume flat ground. A crest or dip near the vehicle can make them wrong in either direction.</li>
+        <li>A wrong lens height or horizon shifts every distance. At 50 m, half a degree of tilt can make the road look 75 m long.</li>
+        <li>Friction is an assumption chosen by the user. An image cannot show how slippery a road is.</li>
+        <li>Tight bends are read as gentler than they are, so the bend limit should not be relied on.</li>
+        <li>Potholes, loose gravel, unlit obstacles and anything the networks were not trained on may be missed.</li>
+        <li>The stopping check covers stationary hazards. It does not predict a vehicle or person entering from the side, or oncoming traffic.</li>
+      </ul>
+    </Part>
+
+    <Part title="Your data">
+      <p>Video is processed on the machine running the backend. The application has no analytics and sends no footage to another service. Models are downloaded once, then used offline.</p>
+      <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results and the analysed frames stay in a local database and folder until the analysis is deleted on the Reports page. Live camera frames are analysed in memory and are not stored.</p>
+      <p>Dashcam footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p>
+    </Part>
+
+    <Part title="Models and recordings">
+      <p>Road and lane marking: YOLOP, MIT licence, trained on BDD100K. Objects: YOLOX-tiny, Apache 2.0, trained on COCO. Optional depth cross-check: Depth Anything V2 Small, Apache 2.0. Credits for each sample recording appear next to it on the Live Analysis page.</p>
+    </Part>
+
+    <Part title="References">
+      <ol>{REFERENCES.map(([text, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{text}</a></li>)}</ol>
+      <p>The full literature review and prior-art comparison are in the project's research folder.</p>
+    </Part>
+  </>;
+}

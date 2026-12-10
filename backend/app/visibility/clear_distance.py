@@ -134,6 +134,9 @@ def combine(m: RoadMasks, dets: list[Detection], depth: np.ndarray | None, cam: 
         # an obstacle right in front may hide the road, and is then the answer
         if obs is not None and obs > 1 / 20:
             out.rho, out.limited_by, out.nearest, out.cues = obs, who.label, who, {who.label: obs}
+            if who.box[3] >= 0.985 * cam.img_height:
+                # no ground contact in view: a vehicle touching the bumper, or the driver's own arm
+                out.reason = "Something covers the bottom of the view and no road is visible. Check the camera position."
             return out, None
         out.reason = why
         return out, None

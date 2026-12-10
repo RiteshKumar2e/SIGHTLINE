@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from "react";
+import { SightlineLogo } from "../components/SightlineLogo";
 import { api } from "../services/api";
+import "../styles/login.css";
+import "../styles/fields.css";
 
 export function Login({ onDone }: { onDone: () => void }) {
   const [key, setKey] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false);
@@ -9,15 +12,23 @@ export function Login({ onDone }: { onDone: () => void }) {
     try { await api.signIn(key); onDone(); } catch (x) { setError((x as Error).message); } finally { setBusy(false); }
   };
   return (
-    <div className="login">
-      <form onSubmit={submit} className="stack">
-        <img src="/brand/logo.svg" alt="SIGHTLINE" />
+    <main className="login">
+      <form onSubmit={submit} className="login__panel">
+        <SightlineLogo size="large" className="login__logo" />
         <div><label htmlFor="key">Access key</label>
           <input id="key" type="password" autoComplete="current-password" value={key} onChange={(e) => setKey(e.target.value)} required autoFocus aria-invalid={!!error} />
-          <p className="help">Set by the person who runs this server.</p></div>
-        {error && <p className="error" role="alert">{error}</p>}
-        <button className="primary" disabled={busy}>Sign in</button>
+          <p className="field__help">Set by the person who runs this server.</p></div>
+        {error && <p className="u-error" role="alert">{error}</p>}
+        <button className="button--primary" disabled={busy}>Sign in</button>
       </form>
-    </div>
+    </main>
   );
+}
+
+export function ServerDown({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return <main className="login"><div className="login__panel">
+    <SightlineLogo size="large" className="login__logo" />
+    <p className="u-error" role="alert">{message}</p>
+    <p>From the repository root:<br /><code>uvicorn app.main:app --app-dir backend</code></p>
+    <button onClick={onRetry}>Try again</button></div></main>;
 }

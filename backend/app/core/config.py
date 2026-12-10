@@ -49,11 +49,11 @@ class EngineSettings(BaseModel):
     horizon_mode: Literal["auto", "fixed"] = "auto"
     camera_calibrated: bool = False
     # vehicle and driver
-    reaction_time_s: float = Field(2.5, ge=0.5, le=5, description="Perception and brake reaction time, IRC 66-1976")
+    reaction_time_s: float = Field(2.5, ge=0.5, le=5, description="Perception and brake reaction time, IRC 73-2023 clause 5.3.2")
     friction: Literal["irc66", "wet_worn", "loose", "custom"] = "irc66"
     custom_mu: float | None = Field(None, ge=0.05, le=0.9)
-    grade: float = Field(0.0, ge=-0.25, le=0.25, description="Road gradient, negative downhill")
-    lateral_friction: float = Field(0.15, ge=0.05, le=0.5, description="Design side friction in bends, IRC practice")
+    grade: float = Field(0.0, ge=-0.25, le=0.25, description="Road gradient as a decimal, negative downhill. -0.05 is 5 % down")
+    lateral_friction: float = Field(0.15, ge=0.05, le=0.5, description="Design side friction in bends, IRC 73-2023")
     superelevation: float = Field(0.0, ge=0, le=0.1)
     standstill_margin_m: float = Field(5.0, ge=0, le=30)
     # decision
@@ -64,6 +64,7 @@ class EngineSettings(BaseModel):
     speed_ceiling_kmh: float = Field(80, ge=20, le=120)
     fallback_kmh: float = Field(30, ge=5, le=60)
     night_range_m: float = Field(40, ge=10, le=150, description="Assumed dipped-beam range")
+    light_mode: Literal["auto", "day", "night"] = Field("auto", description="Set night after dark. Automatic detection misses lit streets")
     # processing
     use_depth: bool = Field(False, description="Optional cross-check. No measurable gain on KITTI, about 1 s per frame on a 2-core CPU")
     depth_every: int = Field(1, ge=1, le=10)

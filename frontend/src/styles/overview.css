@@ -1,0 +1,4 @@
+.overview__frame { display: block; background: var(--stage); }
+.overview__frame img { width: 100%; height: auto; }
+.overview__when { margin-top: 2px; font-size: var(--size-small); color: var(--ink-2); }
+.overview__cta { justify-self: start; }
