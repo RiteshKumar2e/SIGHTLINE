@@ -1,0 +1,48 @@
+# Secrets and local configuration (the .env.example files are committed)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node
+node_modules/
+dist/
+.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Downloaded or generated: datasets, videos, databases, model weights
+data/
+models/
+*.onnx
+*.db
+*.db-shm
+*.db-wal
+*.part
+
+# Graphify working files (graph.json, GRAPH_REPORT.md and graph.html in the root are committed)
+graphify-out/
+
+# Logs, editors, operating system
+logs/
+*.log
+.vscode/
+.idea/
+.claude/
+.DS_Store
+Thumbs.db
+desktop.ini

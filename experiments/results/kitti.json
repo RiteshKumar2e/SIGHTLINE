@@ -1,0 +1,586 @@
+{
+ "data": {
+  "drives": [
+   "0004",
+   "0016",
+   "0028",
+   "0039",
+   "0042",
+   "0047",
+   "0052",
+   "0056",
+   "0059",
+   "0064",
+   "0070",
+   "0086",
+   "0087",
+   "0101"
+  ],
+  "frames": 336,
+  "informative": 264,
+  "no_estimate": 21,
+  "exact_reference": 157,
+  "clear_to_70m": 107,
+  "by_category": {
+   "road": 159,
+   "residential": 59,
+   "city": 46
+  }
+ },
+ "domains": [
+  {
+   "alpha": 0.05,
+   "method": "Gaussian, inverse distance",
+   "coverage": 0.996,
+   "ci": [
+    0.987,
+    1.0
+   ],
+   "worst_drive": 0.909,
+   "median_credit_m": 15.2,
+   "mean_speed_kmh": 12.5,
+   "mean_speed_clear_kmh": 15.9,
+   "max_credit_m": 28.1,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.99,
+     101
+    ],
+    "25-45 m": [
+     1.0,
+     89
+    ],
+    ">45 m": [
+     1.0,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.05,
+   "method": "inverse distance (ours)",
+   "coverage": 0.939,
+   "ci": [
+    0.89,
+    0.98
+   ],
+   "worst_drive": 0.75,
+   "median_credit_m": 23.1,
+   "mean_speed_kmh": 21.9,
+   "mean_speed_clear_kmh": 29.3,
+   "max_credit_m": 72.5,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.95,
+     101
+    ],
+    "25-45 m": [
+     0.933,
+     89
+    ],
+    ">45 m": [
+     0.932,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.05,
+   "method": "distance, additive",
+   "coverage": 0.932,
+   "ci": [
+    0.806,
+    1.0
+   ],
+   "worst_drive": 0.304,
+   "median_credit_m": 0.1,
+   "mean_speed_kmh": 8.4,
+   "mean_speed_clear_kmh": 19.5,
+   "max_credit_m": 227.9,
+   "coverage_by_estimate": {
+    "<25 m": [
+     1.0,
+     101
+    ],
+    "25-45 m": [
+     1.0,
+     89
+    ],
+    ">45 m": [
+     0.757,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.05,
+   "method": "distance, relative",
+   "coverage": 0.936,
+   "ci": [
+    0.817,
+    1.0
+   ],
+   "worst_drive": 0.348,
+   "median_credit_m": 17.8,
+   "mean_speed_kmh": 19.9,
+   "mean_speed_clear_kmh": 31.0,
+   "max_credit_m": 176.1,
+   "coverage_by_estimate": {
+    "<25 m": [
+     1.0,
+     101
+    ],
+    "25-45 m": [
+     1.0,
+     89
+    ],
+    ">45 m": [
+     0.77,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "none",
+   "coverage": 0.564,
+   "ci": [
+    0.349,
+    0.777
+   ],
+   "worst_drive": 0.042,
+   "median_credit_m": 30.0,
+   "mean_speed_kmh": 30.8,
+   "mean_speed_clear_kmh": 43.7,
+   "max_credit_m": 246.5,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.713,
+     101
+    ],
+    "25-45 m": [
+     0.539,
+     89
+    ],
+    ">45 m": [
+     0.392,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "fixed 20 % cut",
+   "coverage": 0.826,
+   "ci": [
+    0.699,
+    0.928
+   ],
+   "worst_drive": 0.304,
+   "median_credit_m": 24.0,
+   "mean_speed_kmh": 25.6,
+   "mean_speed_clear_kmh": 37.6,
+   "max_credit_m": 197.2,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.97,
+     101
+    ],
+    "25-45 m": [
+     0.865,
+     89
+    ],
+    ">45 m": [
+     0.581,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "Gaussian, inverse distance",
+   "coverage": 0.996,
+   "ci": [
+    0.987,
+    1.0
+   ],
+   "worst_drive": 0.909,
+   "median_credit_m": 17.6,
+   "mean_speed_kmh": 15.3,
+   "mean_speed_clear_kmh": 19.7,
+   "max_credit_m": 37.4,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.99,
+     101
+    ],
+    "25-45 m": [
+     1.0,
+     89
+    ],
+    ">45 m": [
+     1.0,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "inverse distance (ours)",
+   "coverage": 0.871,
+   "ci": [
+    0.736,
+    0.97
+   ],
+   "worst_drive": 0.292,
+   "median_credit_m": 24.1,
+   "mean_speed_kmh": 23.1,
+   "mean_speed_clear_kmh": 31.1,
+   "max_credit_m": 83.5,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.911,
+     101
+    ],
+    "25-45 m": [
+     0.831,
+     89
+    ],
+    ">45 m": [
+     0.865,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "distance, additive",
+   "coverage": 0.902,
+   "ci": [
+    0.768,
+    0.985
+   ],
+   "worst_drive": 0.261,
+   "median_credit_m": 8.6,
+   "mean_speed_kmh": 16.0,
+   "mean_speed_clear_kmh": 30.8,
+   "max_credit_m": 237.3,
+   "coverage_by_estimate": {
+    "<25 m": [
+     1.0,
+     101
+    ],
+    "25-45 m": [
+     1.0,
+     89
+    ],
+    ">45 m": [
+     0.649,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.1,
+   "method": "distance, relative",
+   "coverage": 0.909,
+   "ci": [
+    0.784,
+    0.981
+   ],
+   "worst_drive": 0.304,
+   "median_credit_m": 21.6,
+   "mean_speed_kmh": 23.4,
+   "mean_speed_clear_kmh": 35.1,
+   "max_credit_m": 192.4,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.99,
+     101
+    ],
+    "25-45 m": [
+     0.966,
+     89
+    ],
+    ">45 m": [
+     0.73,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.2,
+   "method": "Gaussian, inverse distance",
+   "coverage": 0.981,
+   "ci": [
+    0.962,
+    0.996
+   ],
+   "worst_drive": 0.9,
+   "median_credit_m": 21.8,
+   "mean_speed_kmh": 20.3,
+   "mean_speed_clear_kmh": 26.8,
+   "max_credit_m": 62.6,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.97,
+     101
+    ],
+    "25-45 m": [
+     0.978,
+     89
+    ],
+    ">45 m": [
+     1.0,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.2,
+   "method": "inverse distance (ours)",
+   "coverage": 0.784,
+   "ci": [
+    0.607,
+    0.931
+   ],
+   "worst_drive": 0.083,
+   "median_credit_m": 25.7,
+   "mean_speed_kmh": 25.3,
+   "mean_speed_clear_kmh": 34.7,
+   "max_credit_m": 109.7,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.842,
+     101
+    ],
+    "25-45 m": [
+     0.708,
+     89
+    ],
+    ">45 m": [
+     0.797,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.2,
+   "method": "distance, additive",
+   "coverage": 0.777,
+   "ci": [
+    0.619,
+    0.908
+   ],
+   "worst_drive": 0.174,
+   "median_credit_m": 23.4,
+   "mean_speed_kmh": 25.5,
+   "mean_speed_clear_kmh": 39.3,
+   "max_credit_m": 242.1,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.98,
+     101
+    ],
+    "25-45 m": [
+     0.775,
+     89
+    ],
+    ">45 m": [
+     0.5,
+     74
+    ]
+   }
+  },
+  {
+   "alpha": 0.2,
+   "method": "distance, relative",
+   "coverage": 0.769,
+   "ci": [
+    0.585,
+    0.921
+   ],
+   "worst_drive": 0.125,
+   "median_credit_m": 24.6,
+   "mean_speed_kmh": 26.1,
+   "mean_speed_clear_kmh": 38.1,
+   "max_credit_m": 211.2,
+   "coverage_by_estimate": {
+    "<25 m": [
+     0.921,
+     101
+    ],
+    "25-45 m": [
+     0.764,
+     89
+    ],
+    ">45 m": [
+     0.568,
+     74
+    ]
+   }
+  }
+ ],
+ "ablation": [
+  {
+   "config": "full",
+   "no_estimate": 21,
+   "q90_mrad": 13.29,
+   "q95_mrad": 16.85,
+   "overestimate_20pct": 0.231,
+   "abs_err_m": 3.87,
+   "coverage": 0.871,
+   "median_credit_m": 24.1
+  },
+  {
+   "config": "no far crop",
+   "no_estimate": 48,
+   "q90_mrad": 7.03,
+   "q95_mrad": 11.48,
+   "overestimate_20pct": 0.075,
+   "abs_err_m": 3.97,
+   "coverage": 0.888,
+   "median_credit_m": 23.0
+  },
+  {
+   "config": "no object detector",
+   "no_estimate": 33,
+   "q90_mrad": 14.33,
+   "q95_mrad": 16.88,
+   "overestimate_20pct": 0.256,
+   "abs_err_m": 4.0,
+   "coverage": 0.87,
+   "median_credit_m": 25.2
+  },
+  {
+   "config": "no depth cross-check",
+   "no_estimate": 21,
+   "q90_mrad": 13.52,
+   "q95_mrad": 16.88,
+   "overestimate_20pct": 0.246,
+   "abs_err_m": 3.87,
+   "coverage": 0.867,
+   "median_credit_m": 24.0
+  },
+  {
+   "config": "straight corridor",
+   "no_estimate": 21,
+   "q90_mrad": 14.16,
+   "q95_mrad": 16.88,
+   "overestimate_20pct": 0.231,
+   "abs_err_m": 3.83,
+   "coverage": 0.867,
+   "median_credit_m": 24.4
+  },
+  {
+   "config": "per-frame horizon",
+   "no_estimate": 21,
+   "q90_mrad": 5.85,
+   "q95_mrad": 10.63,
+   "overestimate_20pct": 0.076,
+   "abs_err_m": 4.52,
+   "coverage": 0.905,
+   "median_credit_m": 21.3
+  }
+ ],
+ "curvature": {
+  "frames": 259,
+  "junctions_excluded": 3,
+  "no_fit": 44,
+  "median_abs_err_per_km": 0.86,
+  "coverage_alpha_0_1": 0.9,
+  "q95_per_km": 4.26,
+  "bends_under_300m": 29,
+  "bend_median_ratio": 0.35
+ },
+ "risk": {
+  "frames": 191,
+  "unsafe": 116,
+  "dropped_unlabelled": 65,
+  "methods": [
+   {
+    "method": "fixed limit 50 km/h",
+    "detected": 0.302,
+    "missed": 81,
+    "false_alarm": 0.093,
+    "advice_above_reference": 0.572,
+    "mean_advice_minus_reference_kmh": 14.4
+   },
+   {
+    "method": "fixed limit 80 km/h",
+    "detected": 0.0,
+    "missed": 116,
+    "false_alarm": 0.0,
+    "advice_above_reference": 1.0,
+    "mean_advice_minus_reference_kmh": 44.4
+   },
+   {
+    "method": "vision, no margin",
+    "detected": 0.948,
+    "missed": 6,
+    "false_alarm": 0.493,
+    "advice_above_reference": 0.398,
+    "mean_advice_minus_reference_kmh": -4.8
+   },
+   {
+    "method": "SIGHTLINE, alpha 0.1",
+    "detected": 1.0,
+    "missed": 0,
+    "false_alarm": 0.733,
+    "advice_above_reference": 0.095,
+    "mean_advice_minus_reference_kmh": -12.5
+   },
+   {
+    "method": "SIGHTLINE, alpha 0.2",
+    "detected": 0.983,
+    "missed": 2,
+    "false_alarm": 0.693,
+    "advice_above_reference": 0.17,
+    "mean_advice_minus_reference_kmh": -10.3
+   }
+  ]
+ },
+ "sensitivity": {
+  "base_distance_m": 50.0,
+  "camera_height_m": 1.3,
+  "pitch_deg": {
+   "-1": 152.1,
+   "-0.5": 75.3,
+   "-0.25": 60.1,
+   "0": 50.0,
+   "0.25": 42.8,
+   "0.5": 37.4,
+   "1": 29.9
+  },
+  "height_error": {
+   "-10%": 45.0,
+   "+10%": 55.0
+  },
+  "speed_kmh_by_mu": {
+   "0.2": 33.3,
+   "0.25": 35.8,
+   "0.35": 39.5,
+   "0.5": 43.4,
+   "0.7": 47.0
+  },
+  "speed_kmh_by_reaction": {
+   "1.0": 53.1,
+   "1.5": 48.4,
+   "2.0": 44.2,
+   "2.5": 40.4,
+   "3.0": 37.1
+  },
+  "speed_kmh_by_grade": {
+   "-10%": 37.3,
+   "-6%": 38.6,
+   "+0%": 40.4,
+   "+6%": 40.4
+  }
+ },
+ "latency_ms_median": {
+  "road_two_pass": 548.0,
+  "road_one_pass": 284.0,
+  "objects": 212.0,
+  "depth": 1650.0
+ }
+}
