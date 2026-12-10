@@ -1,0 +1,23 @@
+/* Overpass descends from Highway Gothic, the lettering used on road signs. Overpass Mono carries readings. */
+:root {
+  --paper: #f4f1ea;
+  --paper-2: #ebe6da;
+  --line: #cfc8b8;
+  --line-strong: #8d8877;
+  --ink: #23292b;
+  --ink-2: #555d5b;
+  --teal: #0f4a43;
+  --teal-2: #1c6a60;
+  --amber: #8f5a06;        /* text and lines on paper, 4.9:1 */
+  --amber-fill: #e0a030;
+  --brick: #8f2a1c;
+  --stage: #1b2022;        /* surround for road footage */
+  --stage-2: #2a3134;
+  --stage-ink: #ece7db;
+  --stage-ink-2: #aeb3ac;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 20px; --s5: 32px; --s6: 52px;
+  --r-input: 3px;
+  --r-button: 5px;
+  --sans: "Overpass", "Segoe UI", sans-serif;
+  --mono: "Overpass Mono", Consolas, monospace;
+}
