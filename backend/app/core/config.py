@@ -65,7 +65,7 @@ class EngineSettings(BaseModel):
     fallback_kmh: float = Field(30, ge=5, le=60)
     night_range_m: float = Field(40, ge=10, le=150, description="Assumed dipped-beam range")
     # processing
-    use_depth: bool = True
+    use_depth: bool = Field(False, description="Optional cross-check. No measurable gain on KITTI, about 1 s per frame on a 2-core CPU")
     depth_every: int = Field(1, ge=1, le=10)
 
     @model_validator(mode="after")

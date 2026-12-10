@@ -12,8 +12,10 @@ records and, for subsampled frames, the Velodyne points that fall inside the ima
 from __future__ import annotations
 
 import argparse
+import http.client
 import io
 import sys
+import time
 import urllib.request
 import zipfile
 from concurrent.futures import ThreadPoolExecutor
@@ -62,14 +64,15 @@ class HttpFile(io.RawIOBase):
 
     def _fetch(self, start: int, length: int) -> bytes:
         end = min(start + length, self.size) - 1
-        for attempt in range(4):
+        for attempt in range(6):
             try:
                 req = urllib.request.Request(self.url, headers={"Range": f"bytes={start}-{end}"})
                 with urllib.request.urlopen(req, timeout=90) as r:
                     return r.read()
-            except OSError:
-                if attempt == 3:
+            except (OSError, http.client.HTTPException):
+                if attempt == 5:
                     raise
+                time.sleep(2 ** attempt)
         return b""
 
     def readinto(self, b):

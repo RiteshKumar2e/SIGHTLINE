@@ -1,4 +1,9 @@
-"""All KITTI results in docs/EXPERIMENTS.md. Held-out drives only; calibration is leave-one-drive-out.
+"""All KITTI results in docs/EXPERIMENTS.md.
+
+    first_test  version 1 (fixed horizon) on "held_out", calibrated leave-one-recording-out. It failed its
+                target and exposed a camera-pitch problem.
+    confirm     the shipped version on "confirm", calibrated on every earlier recording. Run once.
+
 
     python experiments/evaluate.py        writes experiments/results/kitti.json and calibration.json
 """
@@ -29,8 +34,12 @@ METHODS = {
 }
 
 
-def credited(est, ref, drives, method, alpha):
-    """Leave-one-drive-out credited distances."""
+def credited(est, ref, drives, method, alpha, cal=None):
+    """Credited distances. Margins come from `cal` (estimates, references) or leave-one-recording-out."""
+    if cal is not None:
+        n = len(est)
+        both = credited(np.r_[est, cal[0]], np.r_[ref, cal[1]], np.r_[np.full(n, "test"), np.full(len(cal[0]), "cal")], method, alpha)
+        return both[:n]
     out = np.zeros(len(est))
     for d in np.unique(drives):
         tr, te = drives != d, drives == d
@@ -62,76 +71,98 @@ def boot_ci(hit, drives, n=2000):
     return [round(float(x), 3) for x in np.quantile(m, [0.025, 0.975])]
 
 
-def main():
-    res = {}
-    full = rows(FULL, dev=False)
-    est, ref, dr, use = table(full)
-    res["data"] = dict(drives=sorted(set(r.drive for r in full)), frames=len(full), informative=len(use),
-                       no_estimate=sum(r.rho is None for r in full),
-                       exact_reference=sum(not r.ref.censored for r in use), clear_to_70m=sum(r.ref.censored for r in use),
-                       by_category={c: sum(r.frame.category == c for r in use) for c in ("road", "residential", "city")})
-
-    # 1. calibration domain
-    res["domains"] = []
+def domains(est, ref, dr, use, cal=None):
+    out = []
     for a in (0.05, 0.1, 0.2):
         for m in ["none", "fixed 20 % cut", "Gaussian, inverse distance", *METHODS]:
             if a != 0.1 and m in ("none", "fixed 20 % cut"):
                 continue
-            c = credited(est, ref, dr, m, a)
+            c = credited(est, ref, dr, m, a, cal)
             hit = c <= ref + 1e-9
             per = [hit[dr == d].mean() for d in np.unique(dr)]
-            res["domains"].append(dict(
+            out.append(dict(
                 alpha=a, method=m, coverage=round(float(hit.mean()), 3), ci=boot_ci(hit, dr), worst_drive=round(min(per), 3),
                 median_credit_m=round(float(np.median(c)), 1), mean_speed_kmh=round(float(np.mean([speed(x) for x in c])), 1),
                 mean_speed_clear_kmh=round(float(np.mean([speed(x) for x, r in zip(c, use) if r.ref.censored])), 1),
                 max_credit_m=round(float(c.max()), 1),
                 coverage_by_estimate={k: [round(float(hit[s].mean()), 3), int(s.sum())] for k, s in
                                       {"<25 m": est < 25, "25-45 m": (est >= 25) & (est < 45), ">45 m": est >= 45}.items() if s.any()}))
+    return out
 
-    # 2. ablation, alpha 0.1
+
+def describe(rs, use):
+    return dict(recordings=sorted(set(r.drive for r in rs)), frames=len(rs), informative=len(use),
+                no_estimate=sum(r.rho is None for r in rs), exact_reference=sum(not r.ref.censored for r in use),
+                clear_to_70m=sum(r.ref.censored for r in use),
+                by_category={c: sum(r.frame.category == c for r in use) for c in ("road", "residential", "city")})
+
+
+OURS = "inverse distance (ours)"
+DEVELOPMENT = ("design", "held_out")
+
+
+def main():
+    res = {}
+    v1 = rows(Config("v1", horizon="fixed"), "held_out")
+    e, t, d, u = table(v1)
+    res["first_test"] = dict(data=describe(v1, u), domains=domains(e, t, d, u))
+
+    dev, conf = rows(FULL, *DEVELOPMENT), rows(FULL, "confirm")
+    ce, ct, _, cu = table(dev)
+    est, ref, dr, use = table(conf)
+    cal = (ce, ct)
+    res["confirm"] = dict(calibration=describe(dev, cu), data=describe(conf, use), domains=domains(est, ref, dr, use, cal))
+    c10 = credited(est, ref, dr, OURS, 0.1, cal)
+    res["confirm"]["per_recording"] = {k: [round(float((c10 <= ref)[dr == k].mean()), 3), int((dr == k).sum())] for k in np.unique(dr)}
+
     res["ablation"] = []
     for cfg in (FULL, Config("no far crop", far_crop=False), Config("no object detector", detector=False),
                 Config("no depth cross-check", depth=False), Config("straight corridor", curved=False),
                 Config("fixed horizon", horizon="fixed"), Config("per-frame horizon", horizon="frame")):
-        rs = full if cfg is FULL else rows(cfg, dev=False)
-        e, t, d, u = table(rs)
-        c = credited(e, t, d, "inverse distance (ours)", 0.1)
-        s = 1e3 * np.array([r.height * (1 / r.ref.d - r.rho) for r in u])
-        exact = np.array([not r.ref.censored for r in u])
+        rs, cs = (conf, dev) if cfg is FULL else (rows(cfg, "confirm"), rows(cfg, *DEVELOPMENT))
+        e, t, d, us = table(rs)
+        ke, kt, _, _ = table(cs)
+        c = credited(e, t, d, OURS, 0.1, (ke, kt))
+        s = 1e3 * np.array([r.height * (1 / r.ref.d - r.rho) for r in us])
+        exact = np.array([not r.ref.censored for r in us])
         res["ablation"].append(dict(
             config=cfg.name, no_estimate=sum(r.rho is None for r in rs), q90_mrad=round(float(np.quantile(s, 0.9)), 2),
-            q95_mrad=round(float(np.quantile(s, 0.95)), 2), overestimate_20pct=round(float((e > 1.2 * t).mean()), 3),
-            abs_err_m=round(float(np.median(np.abs(e - t)[exact])), 2), coverage=round(float((c <= t).mean()), 3),
-            median_credit_m=round(float(np.median(c)), 1)))
+            overestimate_20pct=round(float((e > 1.2 * t).mean()), 3), abs_err_m=round(float(np.median(np.abs(e - t)[exact])), 2),
+            coverage=round(float((c <= t).mean()), 3), median_credit_m=round(float(np.median(c)), 1)))
 
-    # 3. curvature
-    ks, kd = kappa_scores(full)
-    kuse = [r for r in full if r.kappa is not None and r.ref.kappa is not None and r.ref.speed > 3]
+    def in_path(rs):
+        near = [r for r in rs if r.ref.kind == "obstacle" and r.ref.d < 40]
+        seen = [r for r in near if r.rho is None or 1 / r.rho <= 1.2 * r.ref.d]
+        return dict(frames=len(near), recognised=round(len(seen) / max(len(near), 1), 3))
+    res["obstacle_within_40m"] = in_path(conf)
+
+    ks, _ = kappa_scores(conf)
+    kcal, _ = kappa_scores(dev)
+    kuse = [r for r in conf if r.kappa is not None and r.ref.kappa is not None and r.ref.speed > 3]
     err = np.array([r.kappa - r.ref.kappa for r in kuse if not is_junction(r)])
-    hit = np.concatenate([ks[kd == d] <= max(conformal_quantile(ks[kd != d], 0.1), 0) for d in np.unique(kd)])
     bends = [r for r in kuse if not is_junction(r) and abs(r.ref.kappa) > 1 / 300]
-    res["curvature"] = dict(frames=len(ks), junctions_excluded=sum(map(is_junction, kuse)), no_fit=sum(r.kappa is None for r in full),
-                            median_abs_err_per_km=round(float(np.median(np.abs(err)) * 1e3), 2), coverage_alpha_0_1=round(float(hit.mean()), 3),
-                            q95_per_km=round(float(np.quantile(ks, 0.95) * 1e3), 2), bends_under_300m=len(bends),
-                            bend_median_ratio=round(float(np.median([abs(r.kappa) / abs(r.ref.kappa) for r in bends])), 2) if bends else None)
+    res["curvature"] = dict(
+        frames=len(ks), junctions_excluded=sum(map(is_junction, kuse)), no_fit=sum(r.kappa is None for r in conf),
+        median_abs_err_per_km=round(float(np.median(np.abs(err)) * 1e3), 2),
+        coverage_alpha_0_1=round(float((ks <= max(conformal_quantile(kcal, 0.1), 0)).mean()), 3), bends_under_300m=len(bends),
+        bend_median_ratio=round(float(np.median([abs(r.kappa) / abs(r.ref.kappa) for r in bends])), 2) if bends else None)
 
-    # 4. risk against the driver's true GPS speed, sight-distance constraint only
+    # risk against the driver's true GPS speed, sight-distance constraint only
     v = np.array([r.ref.speed * 3.6 for r in use])
     v_ref = np.array([speed(x) for x in ref])
-    unsafe = v > v_ref + 1e-9
-    moving = v > 5
+    unsafe, moving = v > v_ref + 1e-9, v > 5
     # "clear to 70 m" cannot label speeds above the 70 m safe speed, so those frames are dropped
     lab = moving & ~(np.array([r.ref.censored for r in use]) & unsafe)
     res["risk"] = dict(frames=int(lab.sum()), unsafe=int((unsafe & lab).sum()), dropped_unlabelled=int((moving & ~lab).sum()), methods=[])
-    for name, adv in {"fixed limit 50 km/h": np.full(len(v), 50.0), "fixed limit 80 km/h": np.full(len(v), 80.0),
-                      "vision, no margin": np.array([speed(x) for x in est]),
-                      "SIGHTLINE, alpha 0.1": np.array([speed(x) for x in credited(est, ref, dr, "inverse distance (ours)", 0.1)]),
-                      "SIGHTLINE, alpha 0.2": np.array([speed(x) for x in credited(est, ref, dr, "inverse distance (ours)", 0.2)])}.items():
+    advice = {"fixed limit 50 km/h": np.full(len(v), 50.0), "fixed limit 80 km/h": np.full(len(v), 80.0),
+              "vision, no margin": np.array([speed(x) for x in est])}
+    for a in (0.1, 0.2):
+        advice[f"SIGHTLINE, alpha {a}"] = np.array([speed(x) for x in credited(est, ref, dr, OURS, a, cal)])
+    for name, adv in advice.items():
         warn = v > adv
         res["risk"]["methods"].append(dict(
             method=name, detected=round(float(warn[lab & unsafe].mean()), 3), missed=int((~warn & lab & unsafe).sum()),
-            false_alarm=round(float(warn[lab & ~unsafe].mean()), 3),
-            advice_above_reference=round(float((adv > v_ref + 0.5).mean()), 3),
+            false_alarm=round(float(warn[lab & ~unsafe].mean()), 3), advice_above_reference=round(float((adv > v_ref + 0.5).mean()), 3),
             mean_advice_minus_reference_kmh=round(float((adv - v_ref).mean()), 1)))
 
     # 5. sensitivity of the maths, no data involved
@@ -153,11 +184,13 @@ def main():
     RESULTS.mkdir(parents=True, exist_ok=True)
     (RESULTS / "kitti.json").write_text(json.dumps(res, indent=1))
 
-    # shipped calibration: every held-out drive
-    s, _ = scores(full)
-    cal = dict(source=f"KITTI raw, {len(set(dr))} recordings held out from design, LiDAR reference",
-               scores_theta_rad=[round(float(x), 6) for x in np.sort(s)], scores_kappa_per_m=[round(float(x), 7) for x in np.sort(ks)])
-    (ROOT / "backend/app/uncertainty/calibration.json").write_text(json.dumps(cal))
+    # the shipped margin uses development recordings only, so the confirmation result describes it
+    shipped = rows(Config("shipped", depth=False), *DEVELOPMENT)
+    sc, sd = scores(shipped)
+    kc, _ = kappa_scores(shipped)
+    (ROOT / "backend/app/uncertainty/calibration.json").write_text(json.dumps(dict(
+        source=f"KITTI raw, {len(set(sd))} recordings, LiDAR and GPS/IMU reference",
+        scores_theta_rad=[round(float(x), 6) for x in np.sort(sc)], scores_kappa_per_m=[round(float(x), 7) for x in np.sort(kc)])))
     print(json.dumps(res, indent=1))
 
 

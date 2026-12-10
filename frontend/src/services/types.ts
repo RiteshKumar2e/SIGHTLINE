@@ -1,0 +1,103 @@
+export type Provenance = "measured" | "estimated" | "assumed" | "simulated" | "derived" | "unavailable";
+export type Risk = "low" | "moderate" | "high" | "critical" | "insufficient";
+
+/** value null means unknown. It is never shown as zero. */
+export interface Quantity {
+  value: number | null;
+  unit: string;
+  lower: number | null;
+  upper: number | null;
+  provenance: Provenance;
+  note: string;
+}
+
+export interface Overlay {
+  width: number;
+  height: number;
+  road: number[][][];
+  lanes: number[][][];
+  corridor: number[][][];
+  point_row: number | null;
+  lower_row: number | null;
+}
+
+export interface Frame {
+  seq: number;
+  index: number;
+  time_s: number;
+  valid: boolean;
+  reasons: string[];
+  speed: Quantity;
+  recommended_speed: Quantity;
+  point_speed: Quantity;
+  sight_speed: Quantity;
+  curve_speed: Quantity;
+  is_fallback: boolean;
+  guard_note: string;
+  clear_distance: Quantity;
+  stopping_distance: Quantity;
+  recommended_stopping_distance: Quantity;
+  curve_radius: Quantity;
+  grade_hint: Quantity;
+  fog_range: Quantity;
+  risk: Risk;
+  risk_text: string;
+  limiting: string;
+  cues: Record<string, number>;
+  confidence: Quantity;
+  light: string;
+  haze: boolean;
+  horizon_row: number;
+  horizon_source: string;
+  path_source: string;
+  objects: { label: string; score: number; box: [number, number, number, number]; in_path: boolean }[];
+  overlay: Overlay;
+  timings_ms: Record<string, number>;
+}
+
+export type Settings = Record<string, number | string | boolean | null>;
+
+export interface SettingsResponse {
+  settings: Settings;
+  defaults: Settings;
+  schema: Record<string, { description?: string; minimum?: number; maximum?: number; anyOf?: { minimum?: number; maximum?: number }[] }>;
+  friction: { key: string; label: string; source: string }[];
+  calibration: {
+    calibrated: boolean; source: string; frames: number; q_theta_mrad: number; q_kappa_per_km: number; ceiling_m: number;
+  };
+}
+
+export interface VideoInfo { width: number; height: number; fps: number; frames: number; duration_s: number }
+export interface Video {
+  id: string; name: string; info: VideoInfo; has_speed_log: boolean; source: string; suggested?: Settings;
+}
+
+export interface Summary {
+  frames: number; valid_frames: number; risk_counts: Partial<Record<Risk, number>>;
+  limiting_counts: Record<string, number>; min_recommended_kmh: number | null; median_recommended_kmh: number | null;
+  median_lower_distance_m: number | null; median_ms: number | null; worst_seq: number | null;
+}
+
+export interface Analysis {
+  id: string; video_id: string; name: string; status: "queued" | "running" | "done" | "failed" | "cancelled";
+  progress: number; error: string | null; created: string; finished: string | null; info: VideoInfo;
+  request: { speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; rate_hz: number; settings: Settings };
+  summary: Summary | null;
+}
+
+export interface Sample {
+  key: string; title: string; description: string; attribution: string; license: string; source_url: string;
+  speed_log?: string; simulated_speed_kmh?: number; rate_hz?: number;
+}
+
+export interface Model {
+  key: string; file: string; license: string; trained_on: string; role: string; caveat: string;
+  required: boolean; state: "loaded" | "ready" | "not downloaded" | "error"; error: string | null;
+}
+
+export interface SafeSpeed {
+  recommended_kmh: number; point_kmh: number; sight_kmh: number; curve_kmh: number; limiting: string;
+  credited_distance_m: number; stopping_distance_m: number | null; reaction_distance_m: number | null;
+  braking_distance_m: number | null; friction: { label: string; value: number; source: string };
+  curve: { speed_kmh: number; distance_m: number | null }[];
+}
