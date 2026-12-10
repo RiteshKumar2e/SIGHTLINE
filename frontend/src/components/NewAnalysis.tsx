@@ -7,6 +7,10 @@ import type { Sample, Video } from "../types";
 import { ANALYSIS_STATE, fieldOk, num, parseNumber, when } from "../utils/format";
 import { Notice } from "./Notice";
 import { NumberField } from "./NumberField";
+import { useToast } from "./Toasts";
+
+const MAX_MB = 500;
+const ALLOWED_EXT = /\.(mp4|mov|avi|mkv|webm)$/i;
 
 /** Two steps: choose a recording, then say what is known about the vehicle's speed. */
 export function NewAnalysis({ onStart }: { onStart: (id: string) => void }) {
@@ -15,22 +19,32 @@ export function NewAnalysis({ onStart }: { onStart: (id: string) => void }) {
 }
 
 function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
-  const samples = useLoad(api.samples), list = useLoad(api.analyses);
+  const samples = useLoad(api.samples), list = useLoad(api.analyses), toast = useToast();
   const [file, setFile] = useState<File | null>(null), [log, setLog] = useState<File | null>(null);
   const [busy, setBusy] = useState(""), [error, setError] = useState("");
   const run = async (what: string, f: () => Promise<Video>) => {
     setBusy(what);
     setError("");
-    try { onVideo(await f()); } catch (e) { setError((e as Error).message); setBusy(""); }
+    try {
+      const v = await f();
+      toast({ title: "Recording ready", detail: v.name });
+      onVideo(v);
+    } catch (e) { setError((e as Error).message); setBusy(""); }
   };
   const pick = (s: Sample) => run(s.key, async () => ({ ...(await api.useSample(s.key)), sample: s }));
+  const onFile = (f: File | null) => {
+    setError("");
+    if (f && !ALLOWED_EXT.test(f.name)) { setError("Choose an MP4, MOV, AVI, MKV, or WebM video file."); setFile(null); return; }
+    if (f && f.size > MAX_MB * 1024 * 1024) { setError(`Video file must be under ${MAX_MB} MB.`); setFile(null); return; }
+    setFile(f);
+  };
   return <>
     {error && <Notice bad title="The recording could not be opened"><p>{error}</p></Notice>}
     <div className="l-halves new-analysis">
-      <form className="l-stack l-panel" onSubmit={(e) => { e.preventDefault(); if (file) void run("upload", () => api.upload(file, log)); }}>
+      <form className="l-stack l-panel" onSubmit={(e) => { e.preventDefault(); if (!file) { setError("Select a road video file first."); return; } void run("upload", () => api.upload(file, log)); }}>
         <h2>Your recording</h2>
         <div><label htmlFor="file" className="field__label">Road video</label>
-          <input id="file" type="file" accept=".mp4,.mov,.avi,.mkv,.webm" required onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <input id="file" type="file" accept=".mp4,.mov,.avi,.mkv,.webm" required onChange={(e) => onFile(e.target.files?.[0] ?? null)} />
           <p className="field__help">MP4, MOV, AVI, MKV or WebM. Camera fixed behind the windscreen, facing forward.</p></div>
         <div><label htmlFor="log" className="field__label">Vehicle speed log, optional</label>
           <input id="log" type="file" accept=".csv" onChange={(e) => setLog(e.target.files?.[0] ?? null)} />
@@ -53,7 +67,7 @@ function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
 }
 
 function Configure({ video, onBack, onStart }: { video: Video; onBack: () => void; onStart: (id: string) => void }) {
-  const cfg = useLoad(api.settings), s = video.sample, d = video.info.duration_s;
+  const cfg = useLoad(api.settings), toast = useToast(), s = video.sample, d = video.info.duration_s;
   const [source, setSource] = useState<"none" | "simulated" | "log">(video.has_speed_log ? "log" : "none");
   const [speed, setSpeed] = useState(String(s?.simulated_speed_kmh ?? ""));
   const [rate, setRate] = useState(String(s?.rate_hz ?? 2)), [start, setStart] = useState("0"), [end, setEnd] = useState("");
@@ -71,6 +85,7 @@ function Configure({ video, onBack, onStart }: { video: Video; onBack: () => voi
         video_id: video.id, rate_hz, start_s, end_s: parseNumber(end), speed_source: source,
         simulated_speed_kmh: source === "simulated" ? parseNumber(speed) : null, settings: { ...cfg.data.settings, ...video.suggested },
       });
+      toast({ title: "Analysis started", detail: video.name });
       onStart(id);
     } catch (e) { setError((e as Error).message); setBusy(false); }
   };

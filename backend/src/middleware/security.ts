@@ -31,10 +31,14 @@ const POLICY = [
   "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'none'",
 ].join('; ')
 
-export const headers: RequestHandler = (_req, res, next) => {
-  res.set({
+export const headers: RequestHandler = (req, res, next) => {
+  const hdrs: Record<string, string> = {
     'Content-Security-Policy': POLICY, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=()', 'Cross-Origin-Opener-Policy': 'same-origin',
-  })
+  }
+  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+    hdrs['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
+  }
+  res.set(hdrs)
   next()
 }

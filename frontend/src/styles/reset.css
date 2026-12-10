@@ -1,5 +1,6 @@
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--navbar-h) + 16px); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: calc(var(--navbar-h) + 16px); overflow-x: clip; }
+body { overflow-x: clip; max-width: 100%; }
 body, h1, h2, h3, p, ul, ol, dl, dd, figure, table, fieldset, legend { margin: 0; padding: 0; }
 fieldset { border: 0; min-width: 0; }
 img, svg, video { display: block; max-width: 100%; }

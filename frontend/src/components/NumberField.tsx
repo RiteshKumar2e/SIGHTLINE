@@ -14,7 +14,7 @@ export function NumberField({ id, label, help, value, onChange, min, max, unit, 
     <div>
       <label htmlFor={id} className="field__label">{label}{unit && `, ${unit}`}</label>
       <input id={id} type="number" inputMode="decimal" step="any" value={value} min={min} max={max} onChange={(e) => onChange(e.target.value)}
-        aria-invalid={bad} aria-describedby={`${id}-help`} placeholder={optional ? "Not set" : undefined} />
+        aria-invalid={bad} aria-describedby={`${id}-help`} />
       <p className="field__help" id={`${id}-help`}>
         {bad ? <span className="u-error">Enter a number {range}{optional && ", or leave blank"}</span> : help}
       </p>

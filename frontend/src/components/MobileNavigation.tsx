@@ -21,6 +21,8 @@ export function MobileNavigation({ onSignOut }: { onSignOut?: () => void }) {
       <ul className="mobile-nav__more">
         {DESTINATIONS.filter((d) => !d.phone).map((d) => <li key={d.to}>
           <NavLink to={d.to} className="mobile-nav__link" onClick={() => setOpen(false)}><Icon name={d.icon} />{d.label}</NavLink></li>)}
+        <li><NavLink to="/privacy" className="mobile-nav__link" onClick={() => setOpen(false)}>Privacy Policy</NavLink></li>
+        <li><NavLink to="/terms" className="mobile-nav__link" onClick={() => setOpen(false)}>Terms &amp; Conditions</NavLink></li>
       </ul>
       {onSignOut && <button className="button--plain" onClick={onSignOut}>Sign out</button>}
     </Sheet>
