@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { errorText } from "./api";
+import { errorText } from "../services/api";
 import { advice, clock, num, parseNumber, qty } from "./format";
 
 describe("missing values", () => {

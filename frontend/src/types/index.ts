@@ -55,11 +55,11 @@ export interface Frame {
   timings_ms: Record<string, number>;
 }
 
-export type Settings = Record<string, number | string | boolean | null>;
+export type EngineSettings = Record<string, number | string | boolean | null>;
 
 export interface SettingsResponse {
-  settings: Settings;
-  defaults: Settings;
+  settings: EngineSettings;
+  defaults: EngineSettings;
   schema: Record<string, { description?: string; minimum?: number; maximum?: number; anyOf?: { minimum?: number; maximum?: number }[] }>;
   friction: { key: string; label: string; source: string }[];
   calibration: {
@@ -69,7 +69,7 @@ export interface SettingsResponse {
 
 export interface VideoInfo { width: number; height: number; fps: number; frames: number; duration_s: number }
 export interface Video {
-  id: string; name: string; info: VideoInfo; has_speed_log: boolean; source: string; suggested?: Settings;
+  id: string; name: string; info: VideoInfo; has_speed_log: boolean; source: string; suggested?: EngineSettings;
 }
 
 export interface Summary {
@@ -81,7 +81,7 @@ export interface Summary {
 export interface Analysis {
   id: string; video_id: string; name: string; status: "queued" | "running" | "done" | "failed" | "cancelled";
   progress: number; error: string | null; created: string; finished: string | null; info: VideoInfo;
-  request: { speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; rate_hz: number; settings: Settings };
+  request: { speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; rate_hz: number; settings: EngineSettings };
   summary: Summary | null;
 }
 
@@ -95,7 +95,7 @@ export interface Model {
   required: boolean; state: "loaded" | "ready" | "not downloaded" | "error"; error: string | null;
 }
 
-export interface SafeSpeed {
+export interface SafeSpeedResult {
   recommended_kmh: number; point_kmh: number; sight_kmh: number; curve_kmh: number; limiting: string;
   credited_distance_m: number; stopping_distance_m: number | null; reaction_distance_m: number | null;
   braking_distance_m: number | null; friction: { label: string; value: number; source: string };

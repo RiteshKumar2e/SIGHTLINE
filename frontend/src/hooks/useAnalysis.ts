@@ -1,20 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { api, socketUrl } from "./api";
-import type { Analysis, Frame } from "./types";
-
-/** Loads once and on reload(). `data` keeps its last value while reloading. */
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState("");
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    let live = true;
-    fn().then((d) => live && (setData(d), setError("")), (e: Error) => live && setError(e.message));
-    return () => { live = false; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, n]);
-  return { data, error, reload: useCallback(() => setN((x) => x + 1), []) };
-}
+import { useEffect, useRef, useState } from "react";
+import { api, socketUrl } from "../services/api";
+import type { Analysis, Frame } from "../types";
 
 /** Follows an analysis: status over WebSocket, frames fetched as they appear. */
 export function useAnalysis(id: string | undefined) {
@@ -66,5 +52,5 @@ export function useAnalysis(id: string | undefined) {
     return () => { live = false; ws?.close(); };
   }, [id]);
 
-  return { analysis, frames, error, setAnalysis };
+  return { analysis, frames, error };
 }

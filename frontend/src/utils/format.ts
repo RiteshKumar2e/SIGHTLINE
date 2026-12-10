@@ -1,4 +1,4 @@
-import type { Provenance, Quantity, Risk } from "./types";
+import type { Provenance, Quantity, Risk } from "../types";
 
 export const MISSING = "n/a";
 

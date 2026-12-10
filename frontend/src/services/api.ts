@@ -1,4 +1,4 @@
-import type { Analysis, Frame, Model, Risk, SafeSpeed, Sample, Settings, SettingsResponse, Video } from "./types";
+import type { Analysis, Frame, Model, Risk, SafeSpeedResult, Sample, EngineSettings, SettingsResponse, Video } from "../types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -35,10 +35,10 @@ const json = (method: string, body: unknown): RequestInit =>
 
 export interface StartBody {
   video_id: string; rate_hz: number; start_s: number; end_s: number | null;
-  speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; settings?: Settings;
+  speed_source: "none" | "simulated" | "log"; simulated_speed_kmh: number | null; settings?: EngineSettings;
 }
 export interface CalcBody {
-  clear_distance_m: number; curve_radius_m: number | null; speed_kmh: number | null; apply_margin: boolean; settings?: Settings;
+  clear_distance_m: number; curve_radius_m: number | null; speed_kmh: number | null; apply_margin: boolean; settings?: EngineSettings;
 }
 
 export const api = {
@@ -47,7 +47,7 @@ export const api = {
   signOut: () => call("/session", { method: "DELETE" }),
   models: () => call<{ models: Model[]; providers: string[] }>("/models"),
   settings: () => call<SettingsResponse>("/settings"),
-  saveSettings: (s: Settings) => call<SettingsResponse>("/settings", json("PUT", s)),
+  saveSettings: (s: EngineSettings) => call<SettingsResponse>("/settings", json("PUT", s)),
   samples: () => call<Sample[]>("/samples"),
   useSample: (key: string) => call<Video>(`/samples/${encodeURIComponent(key)}`, { method: "POST" }),
   upload: (file: File, log: File | null) => {
@@ -62,7 +62,7 @@ export const api = {
   frames: (id: string, after = -1) => call<Frame[]>(`/analyses/${id}/frames?after=${after}`),
   cancel: (id: string) => call(`/analyses/${id}/cancel`, { method: "POST" }),
   remove: (id: string) => call(`/analyses/${id}`, { method: "DELETE" }),
-  safeSpeed: (b: CalcBody, signal?: AbortSignal) => call<SafeSpeed>("/safe-speed", { ...json("POST", b), signal }),
+  safeSpeed: (b: CalcBody, signal?: AbortSignal) => call<SafeSpeedResult>("/safe-speed", { ...json("POST", b), signal }),
   risk: (b: CalcBody, signal?: AbortSignal) =>
     call<{ risk: Risk; explanation: string }>("/risk", { ...json("POST", b), signal }),
   imageUrl: (id: string, seq: number) => `/api/analyses/${id}/frames/${seq}/image`,
