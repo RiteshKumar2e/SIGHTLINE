@@ -32,7 +32,7 @@ const IDLE: LiveState = {
   roundTrip: null, picture: null, height: 480, events: [], startedAt: null, sensor: "off", sensorKmh: null, saved: null,
 };
 
-const MAX_IN_FLIGHT = Number(localStorage.getItem("x-inflight") ?? 2), MAX_EVENTS = 200, GIVE_UP_MS = 60_000, LATE_MS = 1200;
+const MAX_IN_FLIGHT = 2, TICK_MS = 25, MAX_EVENTS = 200, GIVE_UP_MS = 60_000, LATE_MS = 1200;
 const CAMERA_PROBLEMS: Record<string, Problem> = {
   NotAllowedError: { title: "Camera permission was refused", detail: "Allow the camera for this site in the browser's address bar or site settings, then start again." },
   NotFoundError: { title: "No camera was found", detail: "Connect a camera, or use the test recording mode." },
@@ -43,7 +43,8 @@ const why = (e: unknown): Problem => CAMERA_PROBLEMS[(e as Error).name] ?? { tit
 
 /**
  * One monitoring session: camera, capture, sending, results, reconnection and cleanup.
- * A frame leaves only while fewer than two are unanswered, so a slow server slows capture instead of building a queue.
+ * The next frame leaves just before the current one should be finished, and never while two are unanswered. That keeps
+ * the server busy without frames ageing in a queue, and a slow server slows capture.
  */
 export class LiveMonitor {
   private state = IDLE;
@@ -59,6 +60,8 @@ export class LiveMonitor {
   private seq = 0;
   private inFlight = 0;
   private encoding = false;
+  private lastCapture = 0;
+  private inference = 0;                           // latest inference time reported by the server, ms
   private readonly sent = new Map<number, { at: number; url: string }>();
   private readonly delays: number[] = [];
   private facing: "environment" | "user" = "environment";
@@ -137,6 +140,7 @@ export class LiveMonitor {
   private async open(mine: number): Promise<void> {
     const p = preferences();
     this.link++;
+    this.inference = 0;
     this.inFlight = 0;
     await ask((ack) => socket.emit("live:start", {
       client: this.client, source: this.state.source, sample: this.sample, max_hz: p.targetHz, detail: p.detail, record: p.record,
@@ -224,12 +228,15 @@ export class LiveMonitor {
 
   private schedule(): void {
     window.clearTimeout(this.timer);
-    this.timer = window.setTimeout(() => { if (this.state.phase === "running") { this.capture(); this.schedule(); } }, 1000 / preferences().targetHz);
+    this.timer = window.setTimeout(() => { if (this.state.phase === "running") { this.capture(); this.schedule(); } }, TICK_MS);
   }
 
   private capture(): void {
     const v = this.video;
     if (this.state.source !== "device" || !v || v.readyState < 2 || !v.videoWidth || this.encoding || this.inFlight >= MAX_IN_FLIGHT || !socket.connected) return;
+    const since = performance.now() - this.lastCapture;
+    if (since < 1000 / preferences().targetHz || (this.inFlight > 0 && (!this.inference || since < this.inference * 0.8))) return;
+    this.lastCapture = performance.now();
     const k = Math.min(1, this.state.height / Math.min(v.videoWidth, v.videoHeight));
     this.canvas.width = Math.round(v.videoWidth * k);
     this.canvas.height = Math.round(v.videoHeight * k);
@@ -266,6 +273,7 @@ export class LiveMonitor {
 
   private onResult = (r: LiveResult, picture: ArrayBuffer | null): void => {
     if (this.state.phase !== "running") return;
+    this.inference = r.metrics.inference_ms;
     const sent = this.sent.get(r.seq), now = performance.now(), old = this.state.picture;
     const url = picture ? URL.createObjectURL(new Blob([picture], { type: "image/jpeg" })) : sent?.url ?? null;
     this.sent.delete(r.seq);

@@ -34,9 +34,11 @@ export class WorkerEngine implements Engine {
   constructor(private readonly config: WorkerConfig) { this.start() }
 
   private start(): void {
-    // development runs the TypeScript sources through tsx, production runs compiled files
+    // Production runs compiled files. Development runs the TypeScript sources, and tsx has to be registered inside the
+    // thread first: Node does not apply it to a worker's own entry file.
     const ts = import.meta.url.endsWith('.ts')
-    const w = new Worker(new URL(ts ? './worker.ts' : './worker.js', import.meta.url), { workerData: this.config, ...(ts ? { execArgv: ['--import', 'tsx'] } : {}) })
+    const boot = !ts ? '' : `import(${JSON.stringify(import.meta.resolve('tsx/esm/api'))}).then((tsx) => { tsx.register(); return import(${JSON.stringify(new URL('./worker.ts', import.meta.url).href)}) })`
+    const w = ts ? new Worker(boot, { eval: true, workerData: this.config }) : new Worker(new URL('./worker.js', import.meta.url), { workerData: this.config })
     this.worker = w
     w.on('message', (m: FromWorker) => this.receive(m))
     w.on('error', (e: Error) => log.error('inference thread failed', e))
