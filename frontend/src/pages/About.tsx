@@ -66,6 +66,7 @@ export function About() {
     <Part title="References">
       <ol>{REFERENCES.map(([text, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{text}</a></li>)}</ol>
       <p>The full literature review and prior-art comparison are in the project's research folder.</p>
+      <p>Questions or feedback? Contact <a href="mailto:contact@sightline-road.org">contact@sightline-road.org</a>.</p>
     </Part>
   </>;
 }

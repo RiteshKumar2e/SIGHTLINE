@@ -1,0 +1,43 @@
+import { Link } from "react-router-dom";
+import { PageHeader } from "../components/PageHeader";
+import "../styles/privacy-policy.css";
+
+export function PrivacyPolicy() {
+  return <>
+    <PageHeader title="Privacy Policy" intro="How SIGHTLINE handles video, camera frames, browser storage, and optional analytics." />
+
+    <section className="l-section">
+      <h2>Local-first processing</h2>
+      <div className="privacy-policy__prose">
+        <p>SIGHTLINE is a self-hosted research prototype. Video uploads and live camera frames are processed on the machine running your SIGHTLINE backend server. No road footage or inference results are sent to external cloud services.</p>
+      </div>
+    </section>
+
+    <section className="l-section">
+      <h2>What data is stored</h2>
+      <div className="privacy-policy__prose">
+        <ul>
+          <li><strong>Uploaded videos:</strong> Stored temporarily on the backend server and automatically deleted after 24 hours unless configured otherwise by the server administrator.</li>
+          <li><strong>Live camera frames:</strong> Analysed in memory and discarded immediately unless you explicitly enable recording in <Link to="/settings">Settings</Link>.</li>
+          <li><strong>Reports &amp; analysed frames:</strong> Retained in the local database until you delete the session on the <Link to="/reports">Reports</Link> page.</li>
+          <li><strong>Browser storage &amp; cookies:</strong> Essential local storage saves your UI preferences (such as frame rate, resolution, and alert settings). When access-key authentication is enabled, an HTTP-only session cookie is used strictly for sign-in.</li>
+          <li><strong>Optional analytics:</strong> Disabled by default. Only anonymous page-view counts are recorded locally if you opt in via the cookie &amp; privacy banner.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section className="l-section">
+      <h2>Faces and number plates</h2>
+      <div className="privacy-policy__prose">
+        <p>Dashcam and road footage may contain faces, pedestrians, and vehicle number plates. SIGHTLINE does not read or blur them automatically. Review exported reports before sharing them.</p>
+      </div>
+    </section>
+
+    <section className="l-section">
+      <h2>Contact</h2>
+      <div className="privacy-policy__prose">
+        <p>For privacy questions or data removal requests on a shared server, contact the project maintainer at <a href="mailto:contact@sightline-road.org">contact@sightline-road.org</a>.</p>
+      </div>
+    </section>
+  </>;
+}

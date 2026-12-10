@@ -18,8 +18,9 @@ export function SystemProvider({ children }: { children: ReactNode }) {
     };
     const news = (status: SystemStatus) => set({ link: "connected", status });
     socket.on("connect", on); socket.on("disconnect", off); socket.on("connect_error", refused); socket.on("system", news);
-    socket.connect();
+    const opening = window.setTimeout(() => socket.connect()); // React runs effects twice in development; this opens one connection, not two
     return () => {
+      window.clearTimeout(opening);
       socket.off("connect", on); socket.off("disconnect", off); socket.off("connect_error", refused); socket.off("system", news);
       socket.disconnect();
     };

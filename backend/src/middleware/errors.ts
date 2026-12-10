@@ -9,6 +9,7 @@ import { log } from '../utils/log.js'
 
 export const errorHandler = (maxUploadMb: number): ErrorRequestHandler => (e: unknown, req, res, next) => {
   if (res.headersSent) return next(e)
+  if ((e as { code?: unknown }).code === 'ECONNABORTED') return void res.destroy() // the browser left before the answer was ready
   const [status, detail] = ((): [number, string] => {
     if (e instanceof HttpError) return [e.status, e.message]
     if (e instanceof VideoError || e instanceof ImageError) return [422, e.message]

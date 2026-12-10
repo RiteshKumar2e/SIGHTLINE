@@ -1,0 +1,2 @@
+.not-found { max-width: 520px; margin: var(--s6) auto; text-align: center; display: grid; gap: var(--s4); justify-items: center; }
+.not-found__code { font: 700 48px/1 var(--mono); color: var(--teal); }
