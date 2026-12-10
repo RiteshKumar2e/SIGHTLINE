@@ -21,6 +21,7 @@ export function PrivacyPolicy() {
           <li><strong>Live camera frames:</strong> Analysed in memory and discarded immediately unless you explicitly enable recording in <Link to="/settings">Settings</Link>.</li>
           <li><strong>Reports &amp; analysed frames:</strong> Retained in the local database until you delete the session on the <Link to="/reports">Reports</Link> page.</li>
           <li><strong>Browser storage &amp; cookies:</strong> Essential local storage saves your UI preferences (such as frame rate, resolution, and alert settings). When access-key authentication is enabled, an HTTP-only session cookie is used strictly for sign-in.</li>
+          <li><strong>Location:</strong> Used only if you choose GPS speed in Live Monitoring. The speed is sent to your server, the position is not.</li>
           <li><strong>Optional analytics:</strong> Disabled by default. Only anonymous page-view counts are recorded locally if you opt in via the cookie &amp; privacy banner.</li>
         </ul>
       </div>

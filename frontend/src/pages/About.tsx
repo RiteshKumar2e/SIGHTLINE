@@ -54,7 +54,7 @@ export function About() {
     </Part>
 
     <Part title="Your data">
-      <p>Video is processed on the machine running the backend. The application has no analytics and sends no footage to another service. Models are downloaded once, then used offline.</p>
+      <p>Video is processed on the machine running the backend. No footage and no usage data is sent to another service. Page-view counts are kept in your own browser, and only if you accept them. Models are downloaded once, then used offline.</p>
       <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results and the analysed frames stay in a local database and folder until the analysis is deleted on the Reports page. Live camera frames are analysed in memory and are not stored unless you switch recording on.</p>
       <p>Dashcam footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p>
     </Part>

@@ -11,6 +11,7 @@ import { useSystem } from "../hooks/useSystem";
 import { api } from "../services/api";
 import "../styles/settings.css";
 import type { EngineSettings, SettingsResponse } from "../types";
+import { getConsent } from "../utils/analytics";
 import { fieldOk, num, parseNumber, SEVERITY } from "../utils/format";
 import { DEFAULTS, setPreferences, usePreferences, type Preferences } from "../utils/preferences";
 import { playAlert, prepareSound } from "../utils/sound";
@@ -163,7 +164,8 @@ function Privacy() {
       <Reading label="Recorded sessions" value="Until deleted" from="Frames and results stay on the server. Delete them on the Reports page" />
       <Reading label="Uploaded videos" value="24 hours" from="Then deleted, unless the server owner changed the period" />
       <Reading label="Location" value="Speed only" from="Used only when GPS speed is chosen. The position itself is never sent" />
-      <Reading label="Analytics and other services" value="None" from="No footage or usage data leaves your server" />
+      <Reading label="Page-view counts" value={getConsent() === "all" ? "On" : "Off"} from="Your choice in the storage notice. Kept in this browser only" />
+      <Reading label="Other services" value="None" from="No footage or usage data is sent to anyone else" />
     </Readings><p className="u-small u-muted">Road footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p></section>;
 }
 

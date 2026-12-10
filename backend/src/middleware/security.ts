@@ -36,7 +36,8 @@ export const headers: RequestHandler = (req, res, next) => {
     'Content-Security-Policy': POLICY, 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(self), geolocation=(self), microphone=()', 'Cross-Origin-Opener-Policy': 'same-origin',
   }
-  if (req.secure || req.headers['x-forwarded-proto'] === 'https') {
+  // a browser applies this to every port of a host, so on localhost it would block the plain HTTP development servers
+  if ((req.secure || req.headers['x-forwarded-proto'] === 'https') && !['localhost', '127.0.0.1'].includes(req.hostname)) {
     hdrs['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains'
   }
   res.set(hdrs)
