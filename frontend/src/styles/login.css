@@ -1,3 +1,4 @@
-.login { min-height: 100vh; display: grid; place-content: center; padding: 24px; }
-.login__panel { display: grid; gap: var(--s4); width: min(360px, 88vw); }
-.login__logo { margin-bottom: 14px; }
+.login { min-height: 100vh; min-height: 100dvh; display: grid; place-content: center; padding: 24px; }
+.login__panel { display: grid; gap: var(--s4); width: min(400px, 88vw); padding: 0 28px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); overflow: hidden; }
+.login__brand { margin: 0 -28px 6px; padding: 18px 28px; background: var(--rail); }
+.login__title { font-size: 20px; }

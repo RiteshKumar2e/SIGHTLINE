@@ -1,4 +1,26 @@
+.about__layout { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--gap-col); align-items: start; }
+.about__contents { position: sticky; top: calc(var(--navbar-h) + 20px); }
+.about__contents ul { padding: 0; list-style: none; border-left: 1px solid var(--line-strong); }
+.about__contents a { display: block; padding: 7px 14px; font-size: 15px; font-weight: 600; color: var(--ink-2); text-decoration: none; }
+.about__contents a:hover { color: var(--teal); text-decoration: underline; }
+.about__article { max-width: 900px; padding: 24px 32px 32px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.about__result { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 8px 40px; align-items: end; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
+.about__result dt { font-size: var(--size-small); color: var(--ink-2); }
+.about__result dd { font-size: 34px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; }
+.about__result p { font-size: var(--size-small); color: var(--ink-2); }
+.about__part { margin-top: 28px; }
+.about__part h2 { margin-bottom: 10px; font-size: 18px; }
 .about__prose { display: grid; gap: 12px; }
-.about__prose ul, .about__prose ol { padding-left: 22px; max-width: 68ch; }
+.about__prose ul, .about__prose ol { padding-left: 22px; max-width: 72ch; }
 .about__prose li + li { margin-top: 6px; }
-.about__logo { margin-bottom: var(--s4); }
+@media (max-width: 1080px) {
+  .about__layout { grid-template-columns: minmax(0, 1fr); }
+  .about__contents { position: static; }
+  .about__contents ul { display: flex; flex-wrap: wrap; gap: 0 4px; border: 0; }
+  .about__contents a { padding: 11px 12px 11px 0; }
+}
+@media (max-width: 720px) {
+  .about__article { padding: 18px 16px 22px; }
+  .about__result { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 20px; align-items: start; }
+  .about__result p { grid-column: 1 / -1; }
+}

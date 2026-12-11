@@ -26,6 +26,8 @@ const ALL = [...CAMERA, ...ROAD, ...DECISION];
 const TABS = [["camera", "Camera"], ["processing", "Processing"], ["performance", "Performance"], ["notifications", "Notifications"], ["privacy", "Privacy"], ["application", "Application"], ["diagnostics", "Diagnostics"]] as const;
 type Tab = (typeof TABS)[number][0];
 const ON_SERVER: Tab[] = ["camera", "processing"];
+const SHARED = "Shared by everyone using this server", HERE = "For this browser only";
+const WHERE: Record<Tab, string> = { camera: SHARED, processing: SHARED, performance: HERE, notifications: HERE, privacy: HERE, application: HERE, diagnostics: "Reported by the server, updated every 2 s" };
 const CHOICES = ["horizon_mode", "camera_calibrated", "friction", "light_mode", "use_depth", "detail"];
 const asText = (x: EngineSettings[string]) => (x === null || x === undefined ? "" : String(x));
 const textOf = (s: EngineSettings) => Object.fromEntries([...ALL.map(([k]) => k), "custom_mu"].map((k) => [k, asText(s[k])]));
@@ -64,9 +66,11 @@ export function Settings() {
     value={text[k]} onChange={(x) => setText({ ...text, [k]: x })} help={r.schema[k]?.description} />);
 
   return <>
-    <PageHeader title="Settings" intro="Camera and processing values are shared by everyone using this server. The other groups belong to this browser." />
-    <Tabs id="settings" label="Settings groups" tabs={TABS} at={tab} onChange={setTab} />
+    <PageHeader title="Settings" />
+    <div className="settings__layout">
+    <Tabs id="settings" label="Settings groups" tabs={TABS} at={tab} onChange={setTab} side />
     <div id="settings-panel" role="tabpanel" aria-labelledby={`settings-${tab}`} className="settings__panel">
+      <div className="settings__title"><h2>{TABS.find(([k]) => k === tab)![1]}</h2><p>{WHERE[tab]}</p></div>
       {ON_SERVER.includes(tab) && <form onSubmit={(e) => { e.preventDefault(); if (good) void save(); }}>
         {tab === "camera" && <section className="l-stack">
           <p className="u-muted">Distances depend on these more than on anything else. Measure the lens height, and use a calibrated focal length if you have one.</p>
@@ -75,7 +79,7 @@ export function Settings() {
             <label className="choice"><input type="checkbox" checked={!!other.camera_calibrated} onChange={(e) => choose("camera_calibrated", e.target.checked)} />These camera values were measured, not guessed</label></div>
         </section>}
         {tab === "processing" && <>
-          <section className="l-stack"><div><h2>Driver and road</h2><p className="u-muted">Assumptions, not measurements. Friction in particular cannot be read from an image.</p></div>
+          <section className="l-stack"><div><h3>Driver and road</h3><p className="u-muted">Assumptions, not measurements. Friction in particular cannot be read from an image.</p></div>
             <div className="fields">{fields(ROAD)}
               <div><label htmlFor="light_mode" className="field__label">Time of day</label><select id="light_mode" value={String(other.light_mode)} onChange={(e) => choose("light_mode", e.target.value)}>
                 <option value="auto">Judge from the image</option><option value="day">Day</option><option value="night">Night</option></select>
@@ -83,8 +87,8 @@ export function Settings() {
               <div><label htmlFor="friction" className="field__label">Friction scenario</label><select id="friction" value={String(other.friction)} onChange={(e) => choose("friction", e.target.value)}>
                 {r.friction.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}<option value="custom">Enter a value</option></select></div>
               {other.friction === "custom" && <NumberField id="custom_mu" label="Friction coefficient" min={0.05} max={0.9} value={text.custom_mu} onChange={(x) => setText({ ...text, custom_mu: x })} />}</div></section>
-          <section className="settings__group l-stack"><div><h2>Caution</h2><p className="u-muted">A smaller exceedance share or a larger widening factor gives lower speeds.</p></div><div className="fields">{fields(DECISION)}</div></section>
-          <section className="settings__group l-stack"><h2>Networks for video analysis</h2>
+          <section className="settings__group l-stack"><div><h3>Caution</h3><p className="u-muted">A smaller exceedance share or a larger widening factor gives lower speeds.</p></div><div className="fields">{fields(DECISION)}</div></section>
+          <section className="settings__group l-stack"><h3>Networks for video analysis</h3>
             <div className="fields"><div><label htmlFor="detail" className="field__label">Detail</label><select id="detail" value={String(other.detail)} onChange={(e) => choose("detail", e.target.value)}>
               <option value="full">Full, two looks at the road</option><option value="fast">Fast, one look with smaller networks</option></select>
               <p className="field__help">Only the full networks were checked against reference distances.</p></div></div>
@@ -104,7 +108,7 @@ export function Settings() {
       {tab === "privacy" && <Privacy />}
       {tab === "application" && <Application />}
       {tab === "diagnostics" && <Diagnostics />}
-    </div>
+    </div></div>
     <ConfirmDialog open={askReset} title="Fill in the default values?" text="All camera and processing values return to their defaults in this form. Nothing changes on the server until you save." action="Fill in defaults"
       onClose={() => setAskReset(false)} onConfirm={() => { fill(r.defaults); setAskReset(false); }} />
   </>;
@@ -112,7 +116,7 @@ export function Settings() {
 
 function Margin({ r }: { r: SettingsResponse }) {
   const c = r.calibration;
-  return <section className="settings__group l-stack"><h2>Uncertainty margin in use</h2><Readings>
+  return <section className="settings__group l-stack"><h3>Uncertainty margin in use</h3><Readings>
     <Reading label="Camera tilt error covered" value={`${num(c.q_theta_mrad, 1)} mrad`} from={c.calibrated ? `From ${c.frames} frames. ${c.source}. Multiplied by the widening factor.` : c.source} />
     <Reading label="Curvature error covered" value={`${num(c.q_kappa_per_km, 1)} per km`} />
     <Reading label="Longest distance ever credited" value={`${num(c.ceiling_m)} m`} from="Lens height divided by the widened tilt error" />
@@ -122,7 +126,7 @@ function Margin({ r }: { r: SettingsResponse }) {
 
 function Models() {
   const models = useLoad(api.models);
-  return <section className="settings__group l-stack"><h2>Models</h2>
+  return <section className="settings__group l-stack"><h3>Models</h3>
     {models.error && <p className="u-error">{models.error}</p>}
     <div className="l-scroll"><table className="settings__models"><thead><tr><th>Model</th><th>Used for</th><th>Trained on</th><th>Licence</th><th>State</th></tr></thead><tbody>
       {models.data?.models.map((m) => <tr key={m.key}><td><code>{m.file}</code></td><td>{m.role}<p className="field__help">{m.caveat}</p></td><td>{m.trained_on}</td><td>{m.license}</td><td>{m.error ?? m.state}</td></tr>)}</tbody></table></div></section>;
@@ -152,18 +156,18 @@ function Diagnostics() {
   if (!y || !d) return <Notice bad title="The backend is not connected"><p>{link === "connecting" ? "Waiting for the first status." : "Start the server, then this page fills in by itself."}</p></Notice>;
   const problems = Object.entries(y.problems);
   return <><div className="l-halves">
-    <section className="l-stack"><h2>Database</h2><Readings>
+    <section className="l-stack"><h3>Database</h3><Readings>
       <Reading label="Turso" value={capital(d.state)} from={d.message ?? "Sessions, readings, events, settings and model versions are saved here"} />
       <Reading label="Schema version" value={num(d.schema)} /><Reading label="Last answer took" value={d.latency_ms === null ? "n/a" : `${num(d.latency_ms)} ms`} /></Readings></section>
-    <section className="l-stack"><h2>Inference</h2><Readings>
+    <section className="l-stack"><h3>Inference</h3><Readings>
       <Reading label="State" value={capital(y.backend)} from={y.message} /><Reading label="Runs on" value="CPU" from={`${y.processor}, ${y.threads} threads, ONNX Runtime ${y.provider}`} />
       <Reading label="Frames analysed since the start" value={num(y.frames)} from={y.last_frame ? `Latest at ${timeOfDay(y.last_frame)}` : "None yet"} />
       <Reading label="Frames waiting" value={num(y.waiting_frames)} />
       {y.models.map((m) => <Reading key={m.key} label={`Model ${m.key}`} value={m.state} />)}</Readings></section></div>
-    <section className="settings__group l-halves"><div className="l-stack"><h2>Machine</h2><Readings>
+    <section className="settings__group l-halves"><div className="l-stack"><h3>Machine</h3><Readings>
       <Reading label="Processor load" value={y.cpu_percent === null ? "n/a" : `${num(y.cpu_percent)} %`} /><Reading label="Server memory" value={`${num(y.memory_mb.server)} MB`} />
       <Reading label="Free memory" value={`${num(y.memory_mb.free / 1024, 1)} GB of ${num(y.memory_mb.total / 1024, 1)} GB`} /><Reading label="Running for" value={duration(y.uptime_s)} /></Readings></div>
-      <div className="l-stack"><h2>Warnings and errors since the start</h2>{problems.length ? <Readings>{problems.map(([k, n]) => <Reading key={k} label={k} value={num(n)} />)}</Readings> : <p className="u-muted">None. The server log has the details when there are any.</p>}</div></section></>;
+      <div className="l-stack"><h3>Warnings and errors since the start</h3>{problems.length ? <Readings>{problems.map(([k, n]) => <Reading key={k} label={k} value={num(n)} />)}</Readings> : <p className="u-muted">None. The server log has the details when there are any.</p>}</div></section></>;
 }
 
 function Notifications() {

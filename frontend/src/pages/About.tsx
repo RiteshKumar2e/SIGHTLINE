@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { PageHeader } from "../components/PageHeader";
-import { SightlineLogo } from "../components/SightlineLogo";
 import "../styles/about.css";
 
 const REFERENCES: [text: string, href: string][] = [
@@ -13,20 +12,28 @@ const REFERENCES: [text: string, href: string][] = [
   ["Geiger et al., 2012. Are we ready for autonomous driving? The KITTI vision benchmark suite.", "https://doi.org/10.1109/CVPR.2012.6248074"],
 ];
 
-const Part = ({ title, children }: { title: string; children: ReactNode }) =>
-  <section className="l-section"><h2>{title}</h2><div className="about__prose">{children}</div></section>;
+const PARTS = [["purpose", "Purpose"], ["method", "Method"], ["limitations", "Limitations"], ["data", "Your data"], ["models", "Models and recordings"], ["references", "References"]] as const;
+
+const Part = ({ id, children }: { id: (typeof PARTS)[number][0]; children: ReactNode }) =>
+  <section className="about__part" id={id}><h2>{PARTS.find(([k]) => k === id)![1]}</h2><div className="about__prose">{children}</div></section>;
 
 export function About() {
   return <>
-    <SightlineLogo size="large" className="about__logo" />
     <PageHeader title="About" intro="A research prototype that estimates how fast a driver could go and still stop within the road a camera can see." />
 
-    <Part title="Purpose">
+    <div className="about__layout">
+    <nav className="about__contents" aria-label="On this page"><ul>{PARTS.map(([id, name]) => <li key={id}><a href={`#${id}`}>{name}</a></li>)}</ul></nav>
+    <article className="about__article">
+    <dl className="about__result">
+      <div><dt>The margin was meant to hold in</dt><dd>90 %</dd></div><div><dt>On unseen recordings it held in</dt><dd>72 %</dd></div>
+      <p>The target was missed. 11 recordings were kept back for one final check, 95 % interval 57 to 84 %. Treat every speed as indicative.</p>
+    </dl>
+    <Part id="purpose">
       <p>On many Indian rural roads a sign gives one speed for every hour and every kind of weather. A sharp bend, a crest, night or fog can leave less clear road than that speed needs. SIGHTLINE estimates the clear road ahead in a camera image, allows for how wrong that estimate may be, and works back to a speed.</p>
       <p>It gives advice to a person. It does not steer or brake, and it does not replace posted limits or the driver's judgement.</p>
     </Part>
 
-    <Part title="Method">
+    <Part id="method">
       <ol>
         <li>A segmentation network marks drivable road and lane lines. A detector finds vehicles, people and animals.</li>
         <li>The camera's height and horizon turn image rows into distance on a flat road. The distance ends where the vehicle's corridor first leaves visible road, meets an object, or reaches the limit set by fog or headlights.</li>
@@ -37,7 +44,7 @@ export function About() {
       <p>With reaction time t, friction μ, gradient G and speed v, stopping distance is v × t + v² / (2 × g × (μ + G)).</p>
     </Part>
 
-    <Part title="Limitations">
+    <Part id="limitations">
       <ul>
         <li>The uncertainty margin missed its target. It was meant to hold in 90 % of frames. On 11 recordings kept back for a single final check, it held in 72 % (95 % interval 57 to 84 %).</li>
         <li>In the same check, 51 % of unsafe speeds were recognised, and 59 % of safe speeds were flagged wrongly.</li>
@@ -53,20 +60,21 @@ export function About() {
       </ul>
     </Part>
 
-    <Part title="Your data">
+    <Part id="data">
       <p>Video is processed on the machine running the backend. No footage, position or usage data is sent to another service. Session names, readings, events and settings are saved in the Turso cloud database that the server owner configured. Page-view counts are kept in your own browser, and only if you accept them. Models are downloaded once, then used offline.</p>
       <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results stay in the database, and analysed pictures in a folder on the server, until the session is deleted on the Reports page. Live camera frames are analysed in memory. A live session leaves a summary, its events and a reading every five seconds, which can be switched off in Settings, and pictures only when recording is on.</p>
       <p>Dashcam footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p>
     </Part>
 
-    <Part title="Models and recordings">
+    <Part id="models">
       <p>Road and lane marking: YOLOP, MIT licence, trained on BDD100K. Objects: YOLOX-tiny, and YOLOX-nano for live monitoring, Apache 2.0, trained on COCO. All networks run on the CPU through ONNX Runtime. Optional depth cross-check: Depth Anything V2 Small, Apache 2.0. Credits for each sample recording appear next to it on the Video Inspection page.</p>
     </Part>
 
-    <Part title="References">
+    <Part id="references">
       <ol>{REFERENCES.map(([text, href]) => <li key={href}><a href={href} target="_blank" rel="noreferrer">{text}</a></li>)}</ol>
       <p>The full literature review and prior-art comparison are in the project's research folder.</p>
       <p>Questions or feedback? Contact <a href="mailto:contact@sightline-road.org">contact@sightline-road.org</a>.</p>
     </Part>
+    </article></div>
   </>;
 }

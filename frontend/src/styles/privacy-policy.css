@@ -1,2 +1,6 @@
+.privacy-policy__document { max-width: 900px; padding: 8px 32px 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.privacy-policy__part { padding-top: 22px; }
+.privacy-policy__part h2 { margin-bottom: 8px; font-size: 18px; }
 .privacy-policy__prose { display: grid; gap: var(--s3); }
-.privacy-policy__prose ul { padding-left: 20px; display: grid; gap: var(--s2); max-width: 70ch; }
+.privacy-policy__prose ul { padding-left: 20px; display: grid; gap: var(--s2); max-width: 72ch; }
+@media (max-width: 720px) { .privacy-policy__document { padding: 2px 16px 20px; } }

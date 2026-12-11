@@ -17,7 +17,8 @@ export function Login({ onDone }: { onDone: () => void }) {
   return (
     <main className="login">
       <form onSubmit={submit} className="login__panel" noValidate>
-        <SightlineLogo size="large" className="login__logo" />
+        <div className="login__brand"><SightlineLogo variant="dark" /></div>
+        <h1 className="login__title">Sign in</h1>
         <div className="u-hidden" aria-hidden="true">
           <label htmlFor="website">Leave blank</label>
           <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" value={trap} onChange={(e) => setTrap(e.target.value)} />
@@ -34,7 +35,8 @@ export function Login({ onDone }: { onDone: () => void }) {
 
 export function ServerDown({ message, onRetry }: { message: string; onRetry: () => void }) {
   return <main className="login"><div className="login__panel">
-    <SightlineLogo size="large" className="login__logo" />
+    <div className="login__brand"><SightlineLogo variant="dark" /></div>
+    <h1 className="login__title">No connection to the server</h1>
     <p className="u-error" role="alert">{message}</p>
     <p>Start the server from the SIGHTLINE folder:<br /><code>npm start</code></p>
     <button className="button--primary" onClick={onRetry}>Try again</button></div></main>;

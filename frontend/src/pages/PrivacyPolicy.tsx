@@ -5,15 +5,16 @@ import "../styles/privacy-policy.css";
 export function PrivacyPolicy() {
   return <>
     <PageHeader title="Privacy Policy" intro="How SIGHTLINE handles video, camera frames, browser storage, and optional analytics." />
+    <article className="privacy-policy__document">
 
-    <section className="l-section">
+    <section className="privacy-policy__part">
       <h2>Local-first processing</h2>
       <div className="privacy-policy__prose">
         <p>SIGHTLINE is a self-hosted research prototype. Video uploads and live camera frames are processed on the machine running your SIGHTLINE backend server. No road footage is sent to another service. Results without pictures (session names, times, readings, events and settings) are saved in the Turso cloud database that the server owner has set up.</p>
       </div>
     </section>
 
-    <section className="l-section">
+    <section className="privacy-policy__part">
       <h2>What data is stored</h2>
       <div className="privacy-policy__prose">
         <ul>
@@ -27,18 +28,19 @@ export function PrivacyPolicy() {
       </div>
     </section>
 
-    <section className="l-section">
+    <section className="privacy-policy__part">
       <h2>Faces and number plates</h2>
       <div className="privacy-policy__prose">
         <p>Dashcam and road footage may contain faces, pedestrians, and vehicle number plates. SIGHTLINE does not read or blur them automatically. Review exported reports before sharing them.</p>
       </div>
     </section>
 
-    <section className="l-section">
+    <section className="privacy-policy__part">
       <h2>Contact</h2>
       <div className="privacy-policy__prose">
         <p>For privacy questions or data removal requests on a shared server, contact the project maintainer at <a href="mailto:contact@sightline-road.org">contact@sightline-road.org</a>.</p>
       </div>
     </section>
+    </article>
   </>;
 }
