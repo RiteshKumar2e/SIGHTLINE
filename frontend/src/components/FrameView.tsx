@@ -32,8 +32,8 @@ export function Annotations({ frame, on = ALL }: { frame: Pick<Frame, "overlay" 
         const [x1, y1, x2, y2] = d.box;
         return <g key={i}>
           <rect x={x1} y={y1} width={x2 - x1} height={y2 - y1} fill="none" stroke={d.in_path || d.near_path ? "#E0A030" : "#D5D8D2"} strokeWidth={(d.in_path ? 3.5 : 1.5) * k} />
-          {(d.in_path || d.near_path) && <text x={x1} y={Math.max(y1 - 6 * k, 14 * k)} fontSize={15 * k} fill="#E0A030" stroke="#1B2022" strokeWidth={4 * k}
-            paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{d.label} {d.in_path ? "in path" : "near path"}</text>}
+          <text x={x1} y={Math.max(y1 - 6 * k, 14 * k)} fontSize={(d.in_path || d.near_path ? 15 : 12) * k} fill={d.in_path || d.near_path ? "#E0A030" : "#D5D8D2"} stroke="#1B2022" strokeWidth={4 * k}
+            paintOrder="stroke" fontFamily="Overpass, sans-serif" fontWeight={600}>{d.label} {d.track.id}{(d.in_path || d.near_path) && `, ${d.score.toFixed(2)}, ${d.in_path ? "in path" : "near path"}`}</text>
         </g>;
       })}
     </svg>
@@ -44,6 +44,7 @@ export function FrameView({ frame, src, waiting = "Waiting for the first frame."
   { frame: Frame | null; src: string | null; waiting?: string; children?: ReactNode }) {
   const [view, setView] = useState<View>("annotated");
   const [on, setOn] = useState(ALL);
+  if (frame && !src) return <div className="frame-view"><div className="frame-view__empty">No picture was kept for this session. Switch on recording in Live Monitoring to keep them.</div>{children}</div>;
   if (!frame || !src) return <div className="frame-view"><div className="frame-view__empty">{waiting}</div></div>;
   const alt = `Road frame at ${frame.time_s.toFixed(1)} seconds`;
   return (

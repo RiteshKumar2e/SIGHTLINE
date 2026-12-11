@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmDialog } from "../components/Dialog";
-import { EpisodeList } from "../components/EpisodeList";
+import { EventLog } from "../components/EventLog";
 import { ExportLinks } from "../components/ExportLinks";
 import { Icon } from "../components/Icon";
 import { Notice } from "../components/Notice";
@@ -14,11 +14,10 @@ import { useAnalysis } from "../hooks/useAnalysis";
 import { useLoad } from "../hooks/useLoad";
 import { api } from "../services/api";
 import "../styles/reports.css";
-import type { Analysis, Risk } from "../types";
-import { advice, ANALYSIS_STATE, num, RISK, SPEED_SOURCE, when } from "../utils/format";
+import type { Analysis, OutputState, Risk } from "../types";
+import { advice, ANALYSIS_STATE, isBusy, num, RISK, SPEED_SOURCE, STATE, when } from "../utils/format";
 
 const SIZE = 10;
-const isBusy = (a: Analysis) => a.status === "queued" || a.status === "running";
 
 export function Reports() {
   const { id } = useParams();
@@ -47,10 +46,10 @@ function List() {
   const at = Math.min(page, Math.max(Math.ceil(shown.length / SIZE) - 1, 0));
   const change = (f: () => void) => { f(); setPage(0); };
   return <>
-    <PageHeader title="Reports" intro="Every analysed recording and recorded monitoring session, with its results, assumptions and limits." />
+    <PageHeader title="Reports" intro="Every analysed recording and monitoring session, with its results, assumptions and limits." />
     {list.error && <Notice bad title="Reports could not be loaded"><p>{list.error}</p></Notice>}
     {!list.data && !list.error && <Loading />}
-    {list.data && !list.data.length && <Empty title="No reports yet" action={<Link className="button button--primary" to="/inspect">Analyse a video</Link>}><p>A report is created for each analysed video, and for monitoring sessions started with recording switched on.</p></Empty>}
+    {list.data && !list.data.length && <Empty title="No reports yet" action={<Link className="button button--primary" to="/inspect">Analyse a video</Link>}><p>A report is created for each analysed video and each monitoring session, unless session history is switched off in Settings.</p></Empty>}
     {!!list.data?.length && <>
       <div className="reports__filters">
         <div className="reports__search"><label htmlFor="find" className="field__label">Search by name</label><input id="find" type="search" value={find} onChange={(e) => change(() => setFind(e.target.value))} /></div>
@@ -74,11 +73,11 @@ function List() {
 }
 
 function Report({ id }: { id: string }) {
-  const go = useNavigate(), { analysis: a, frames, error } = useAnalysis(id), cfg = useLoad(api.settings), [ask, setAsk] = useState(false);
+  const go = useNavigate(), { analysis: a, frames, events, error } = useAnalysis(id), cfg = useLoad(api.settings), [ask, setAsk] = useState(false);
   const s = a?.summary, set = a?.request.settings, check = cfg.data?.calibration.check;
   const valid = frames.filter((f) => f.valid), mid = valid[Math.floor(valid.length / 2)];
   return <>
-    <PageHeader title={a?.name ?? "Report"} intro={a ? `${a.request.live ? "Recorded monitoring session" : "Analysed video"}, ${when(a.created)}. ${ANALYSIS_STATE[a.status]}.` : undefined}>
+    <PageHeader title={a?.name ?? "Report"} intro={a ? `${a.request.live ? "Monitoring session" : "Analysed video"}, ${when(a.created)}. ${ANALYSIS_STATE[a.status]}.` : undefined}>
       {a && !isBusy(a) && <div className="page-header__actions"><ExportLinks id={id} /><button className="button--danger" onClick={() => setAsk(true)}>Delete</button></div>}
     </PageHeader>
     {error && <Notice bad title="The report could not be loaded"><p>{error} <Link to="/reports">Back to all reports</Link></p></Notice>}
@@ -88,23 +87,25 @@ function Report({ id }: { id: string }) {
     {a && s && set && <>
       <div className="l-halves">
         <section className="l-stack"><h2>Session summary</h2><Readings>
-          <Reading label="Frames analysed" value={num(s.frames)} /><Reading label="Frames with enough evidence" value={`${s.valid_frames} of ${s.frames}`} />
+          <Reading label="Frames analysed" value={num(s.frames)} from={a.request.live && !a.request.pictures ? `${frames.length} readings kept, one every 5 s. No pictures.` : undefined} />
+          {(Object.keys(STATE) as OutputState[]).filter((k) => s.state_counts[k]).map((k) => <Reading key={k} label={STATE[k]} value={`${s.state_counts[k]} frames`} />)}
           <Reading label="Speed input" value={SPEED_SOURCE[a.request.speed_source]} from={a.request.simulated_speed_kmh !== null ? `${num(a.request.simulated_speed_kmh)} km/h, typed in` : undefined} />
           {(Object.keys(RISK) as Risk[]).filter((r) => s.risk_counts[r]).map((r) => <Reading key={r} label={<RiskMark risk={r} />} value={`${s.risk_counts[r]} frames`} />)}</Readings></section>
         <section className="l-stack"><h2>Safe-speed calculation</h2><Readings>
           <Reading label="Median recommended maximum" kind="derived" value={`${advice(s.median_recommended_kmh)} km/h`} />
-          <Reading label="Lowest advice, fallbacks included" kind="derived" value={`${advice(s.min_recommended_kmh)} km/h`} />
+          <Reading label="Lowest advice" kind="derived" value={`${advice(s.min_recommended_kmh)} km/h`} />
           <Reading label="Median clear road credited" kind="derived" value={s.median_lower_distance_m === null ? "n/a" : `${num(s.median_lower_distance_m)} m`} from="After the uncertainty margin" />
           <Reading label="Reaction time" kind="assumed" value={`${set.reaction_time_s} s`} />
           <Reading label="Friction" kind="assumed" value={set.friction === "custom" ? num(Number(set.custom_mu), 2) : cfg.data?.friction.find((f) => f.key === set.friction)?.label ?? String(set.friction)} />
           <Reading label="Lens height, field of view" kind={set.camera_calibrated ? "measured" : "assumed"} value={`${set.camera_height_m} m, ${set.hfov_deg}°`} /></Readings></section>
       </div>
-      <section className="l-section"><div className="l-row l-row--between"><h2>Risk events</h2><Link to={`/risk/${id}`}>Open in Risk Analysis</Link></div><EpisodeList frames={frames} limit={12} /></section>
+      <section className="l-section"><div className="l-row l-row--between"><h2>Risk events</h2><Link to={`/risk/${id}`}>Open in Risk Analysis</Link></div><EventLog events={events} limit={12} /></section>
       <div className="l-section l-halves">
         <section className="l-stack"><h2>Performance</h2><Readings>
           <Reading label="Median time per frame" kind="measured" value={s.median_ms === null ? "n/a" : `${num(s.median_ms)} ms`} from="On the CPU of the machine that ran the analysis" />
           <Reading label="Networks" value={set.detail === "fast" ? "Fast" : "Full"} from={set.detail === "fast" ? "Smaller networks, one look at the road" : "Two looks at the road, with a close-up of its far end"} />
-          <Reading label="Frames per second requested" value={num(a.request.rate_hz, 1)} /></Readings></section>
+          <Reading label={a.request.live ? "Frames analysed per second" : "Frames per second requested"} value={num(a.request.rate_hz, 1)} />
+          {a.models.map((m) => <Reading key={m.key} label={m.file} value={m.sha256.slice(0, 12)} from="Model version, first digits of its SHA-256" />)}</Readings></section>
         <section className="l-stack"><h2>Limitations</h2><ul className="reports__limits">
           <li>Every distance comes from one camera on a flat-road assumption. {mid ? "Nothing here is a surveyed or measured distance." : "No frame in this session had enough evidence."}</li>
           {check && <li>The uncertainty margin was meant to hold in {num(check.target * 100)} % of frames. On recordings it had not seen it held in {num(check.held * 100)} %, so it is not a guarantee.</li>}

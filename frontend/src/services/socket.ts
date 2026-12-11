@@ -5,7 +5,7 @@ type Reply<T = unknown> = { ok: true; data?: T } | { ok: false; code: string; me
 type Ack<T = unknown> = (r: Reply<T>) => void;
 
 export interface LiveStart {
-  client: string; source: "device" | "recording"; sample?: string; max_hz: number; detail: "full" | "fast"; record: boolean;
+  client: string; source: "device" | "recording"; sample?: string; max_hz: number; detail: "full" | "fast"; record: boolean; history: boolean;
   speed_mode: SpeedMode; speed_kmh: number | null;
 }
 export type SpeedMode = "none" | "manual" | "sensor";
@@ -23,7 +23,7 @@ interface ToServer {
   "live:start": (o: LiveStart, ack: Ack) => void;
   "live:frame": (meta: { seq: number; captured_at: string }, jpeg: ArrayBuffer, ack: () => void) => void;
   "live:speed": (o: { mode: SpeedMode; speed_kmh: number | null }, ack: Ack) => void;
-  "live:sensor": (kmh: number | null) => void;
+  "live:sensor": (reading: { kmh: number | null; accuracy_m: number | null }) => void;
   "live:pause": (ack: Ack) => void;
   "live:resume": (ack: Ack) => void;
   "live:turned": () => void;

@@ -12,7 +12,8 @@ import { classify, recommend, type SafetyInputs } from './safety/engine.js'
 import { resolveFriction, type Friction } from './safety/friction.js'
 import { stoppingDistance } from './safety/stopping.js'
 import { TemporalGuard } from './safety/temporal.js'
-import { quantity as q, type FrameResult, type SeenObject, type SpeedInput } from './types.js'
+import { mergeDuplicates, overlap, Tracker, type TrackInfo } from './tracker.js'
+import { quantity as q, type FrameResult, type OutputState, type SeenObject, type SpeedInput } from './types.js'
 
 const NEAR_ROAD = 2.5 // m beyond the vehicle corridor
 
@@ -45,6 +46,7 @@ export class Analyzer {
   readonly cam: Camera
   private readonly horizon: HorizonTracker
   private readonly guard: TemporalGuard
+  private readonly tracker = new Tracker()
   private lastTime: number | null = null
   private count = 0
 
@@ -110,6 +112,14 @@ export class Analyzer {
     this.lastTime = t
     // risk is judged against this frame's evidence, never against smoothed advice
     const { risk, text } = classify(v, r)
+    const doubts: string[] = []
+    if (r.valid) {
+      if (!s.camera_calibrated) doubts.push('The lens height and field of view were not measured.')
+      if (!full) doubts.push('The fast networks were not checked against reference distances.')
+      if (path === null) doubts.push('The bend could not be checked.')
+    } else if (g.speed !== null) doubts.push(g.note)
+    const state: OutputState = g.speed === null ? 'INSUFFICIENT_DATA' : doubts.length ? 'LOW_CONFIDENCE' : 'VALID_ESTIMATE'
+    const missing = [...(v === null ? ['vehicle speed'] : []), ...(cd.rho === null ? ['clear road distance'] : []), ...(path === null ? ['road curvature'] : [])]
     // raw estimates stay visible when rejected, flagged by valid = false
     const dp = cd.rho ? 1 / cd.rho : null
     const dl = cd.rho === null ? null : 1 / margins.rhoUpper(cd.rho, cam.mountHeight)
@@ -121,14 +131,15 @@ export class Analyzer {
       corridor: dp ? [-CORRIDOR_HALF, CORRIDOR_HALF].map((o) => corridorLine(cam, path, dp, o)) : [],
       point_row: dp ? cam.row(dp) : null, lower_row: dl ? cam.row(dl) : null,
     }
-    const seen = objects.map((o) => locate(o, o === cd.nearest, cam, path, cd.endRow !== null))
+    const shown = mergeDuplicates(objects), tracks = this.tracker.update(shown, t), hit = cd.nearest
+    const seen = shown.map((o, i) => locate(o, hit !== null && (o === hit || (!shown.includes(hit) && overlap(o.box, hit.box) > 0.45)), cam, path, cd.endRow !== null, tracks[i]!))
     lap('geometry')
     ms['total'] = performance.now() - start
 
     return {
-      index, time_s: t, valid: r.valid, reasons,
-      speed: q(speed.value_kmh, 'km/h', speed.provenance),
-      recommended_speed: q(kmh(g.speed), 'km/h', g.isFallback ? 'assumed' : 'derived', g.note),
+      index, time_s: t, valid: r.valid, state, doubts, missing, reasons,
+      speed: q(speed.value_kmh, 'km/h', speed.provenance, speed.note ?? ''),
+      recommended_speed: q(kmh(g.speed), 'km/h', 'derived', g.note),
       point_speed: q(kmh(r.point), 'km/h', 'derived', 'No uncertainty margin'),
       sight_speed: q(kmh(r.vSight), 'km/h', 'derived'),
       curve_speed: q(kmh(r.vCurve), 'km/h', 'derived'),
@@ -145,7 +156,7 @@ export class Analyzer {
       cues: Object.fromEntries(Object.entries(cd.cues).filter(([, c]) => c > 0).map(([k, c]) => [k, round(1 / c, 1)])),
       confidence: q(round(cd.confidence, 3), 'share', 'estimated', 'Mean road score along the vehicle corridor'),
       light: cond.light, haze: cond.haze, horizon_row: cam.horizon, horizon_source: horizonSource, path_source: path?.source ?? 'none',
-      objects: seen, overlay,
+      objects: seen, lost_objects: this.tracker.lost(t), overlay,
       timings_ms: Object.fromEntries(Object.entries(ms).map(([k, a]) => [k, round(a, 1)])),
     }
   }
@@ -166,7 +177,7 @@ function corridorLine(cam: Camera, path: Path | null, end: number, offset: numbe
 }
 
 /** Distances come from where an object meets the ground, so they are given only when a road was recognised. */
-function locate(o: Detection, inPath: boolean, cam: Camera, path: Path | null, roadSeen: boolean): SeenObject {
+function locate(o: Detection, inPath: boolean, cam: Camera, path: Path | null, roadSeen: boolean, track: TrackInfo): SeenObject {
   const [x1, , x2, y2] = o.box
   const rho = y2 < 0.985 * cam.height ? cam.rho(y2) : 0
   const z = roadSeen && rho > 1 / 80 ? 1 / rho : null
@@ -175,5 +186,5 @@ function locate(o: Detection, inPath: boolean, cam: Camera, path: Path | null, r
     const { lo, hi } = corridorAt(cam, path, y2), pad = (NEAR_ROAD * cam.f) / z
     near = x2 > lo - pad && x1 < hi + pad
   }
-  return { label: o.label, score: round(o.score, 2), box: o.box.map((b) => round(b, 1)), in_path: inPath, near_path: near, distance_m: z === null ? null : round(z, 1) }
+  return { label: o.label, score: round(o.score, 2), box: o.box.map((b) => round(b, 1)), in_path: inPath, near_path: near, distance_m: z === null ? null : round(z, 1), track }
 }

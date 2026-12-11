@@ -7,7 +7,9 @@ import { ImageError, type FrameJob, type FrameOutcome } from './processor.js'
 import type { FromWorker, ToWorker, WorkerConfig } from './worker.js'
 
 export type Priority = 'live' | 'batch'
-export interface EngineState { ready: boolean; error: string | null; models: ModelStatus[]; waiting: number }
+export interface EngineState { ready: boolean; error: string | null; models: ModelStatus[]; waiting: number; frames: number; last_frame: string | null }
+
+const STUCK_MS = 90_000 // loading a model for the first time can take a while on a slow disk
 
 export interface Engine {
   analyse(job: FrameJob, priority: Priority): Promise<FrameOutcome>
@@ -25,7 +27,9 @@ export const reviveError = (name: string, message: string): Error =>
 export class WorkerEngine implements Engine {
   private worker: Worker | null = null
   private readonly queues: Record<Priority, Pending[]> = { live: [], batch: [] }
-  private current: { id: number; p: Pending } | null = null
+  private current: { id: number; p: Pending; timer: NodeJS.Timeout } | null = null
+  private frames = 0
+  private lastFrame: string | null = null
   private nextId = 1
   private closed = false
   private crashes = 0
@@ -46,6 +50,7 @@ export class WorkerEngine implements Engine {
       if (this.worker !== w || this.closed) return
       this.worker = null
       this.info = { ...this.info, ready: false, error: `The inference thread stopped (code ${code}) and is restarting.` }
+      if (this.current) clearTimeout(this.current.timer)
       const lost = this.current?.p
       this.current = null
       lost?.reject(new Error('The inference thread stopped while analysing a frame.'))
@@ -56,9 +61,10 @@ export class WorkerEngine implements Engine {
   private receive(m: FromWorker): void {
     if (m.type === 'state') { this.info = { ready: m.ready, error: m.error, models: m.models }; return }
     if (this.current?.id !== m.id) return
-    const { p } = this.current
+    const { p, timer } = this.current
+    clearTimeout(timer)
     this.current = null
-    if (m.type === 'done') { this.crashes = 0; p.resolve(m.outcome) } else p.reject(reviveError(m.name, m.message))
+    if (m.type === 'done') { this.crashes = 0; this.frames++; this.lastFrame = new Date().toISOString(); p.resolve(m.outcome) } else p.reject(reviveError(m.name, m.message))
     this.next()
   }
 
@@ -67,7 +73,9 @@ export class WorkerEngine implements Engine {
     if (this.current || !this.worker) return
     const p = this.queues.live.shift() ?? this.queues.batch.shift()
     if (!p) return
-    this.current = { id: this.nextId++, p }
+    const w = this.worker
+    const timer = setTimeout(() => { log.error('inference did not answer in time, restarting it'); void w.terminate() }, STUCK_MS).unref()
+    this.current = { id: this.nextId++, p, timer }
     // copying is cheap next to inference, and the caller's buffer may belong to a shared pool
     this.worker.postMessage({ type: 'frame', id: this.current.id, job: p.job } satisfies ToWorker)
   }
@@ -79,10 +87,11 @@ export class WorkerEngine implements Engine {
 
   endStream(stream: string): void { this.worker?.postMessage({ type: 'end', stream } satisfies ToWorker) }
 
-  state(): EngineState { return { ...this.info, waiting: this.queues.live.length + this.queues.batch.length + (this.current ? 1 : 0) } }
+  state(): EngineState { return { ...this.info, waiting: this.queues.live.length + this.queues.batch.length + (this.current ? 1 : 0), frames: this.frames, last_frame: this.lastFrame } }
 
   async close(): Promise<void> {
     this.closed = true
+    if (this.current) clearTimeout(this.current.timer)
     const stop = new Error('The server is stopping.')
     for (const p of [...this.queues.live.splice(0), ...this.queues.batch.splice(0), ...(this.current ? [this.current.p] : [])]) p.reject(stop)
     this.current = null

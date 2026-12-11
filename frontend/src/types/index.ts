@@ -1,4 +1,6 @@
 export type Provenance = "measured" | "estimated" | "assumed" | "simulated" | "derived" | "unavailable";
+/** What a speed recommendation is worth. The last two describe the source and the server, not a frame. */
+export type OutputState = "VALID_ESTIMATE" | "LOW_CONFIDENCE" | "INSUFFICIENT_DATA" | "SENSOR_UNAVAILABLE" | "PROCESSING_ERROR";
 export type Risk = "low" | "moderate" | "high" | "critical" | "insufficient";
 
 /** value null means unknown. It is never shown as zero. */
@@ -26,6 +28,9 @@ export interface Frame {
   index: number;
   time_s: number;
   valid: boolean;
+  state: OutputState;
+  doubts: string[];
+  missing: string[];
   reasons: string[];
   speed: Quantity;
   recommended_speed: Quantity;
@@ -50,7 +55,11 @@ export interface Frame {
   horizon_row: number;
   horizon_source: string;
   path_source: string;
-  objects: { label: string; score: number; box: [number, number, number, number]; in_path: boolean; near_path: boolean; distance_m: number | null }[];
+  objects: {
+    label: string; score: number; box: [number, number, number, number]; in_path: boolean; near_path: boolean; distance_m: number | null;
+    track: { id: number; state: "new" | "tracked"; age_s: number; hits: number };
+  }[];
+  lost_objects: number;
   overlay: Overlay;
   timings_ms: Record<string, number>;
 }
@@ -59,6 +68,7 @@ export type EngineSettings = Record<string, number | string | boolean | null>;
 
 export interface SettingsResponse {
   settings: EngineSettings;
+  saved: boolean;
   defaults: EngineSettings;
   schema: Record<string, { description?: string; minimum?: number; exclusiveMinimum?: number; maximum?: number; anyOf?: { minimum?: number; exclusiveMinimum?: number; maximum?: number }[] }>;
   friction: { key: string; label: string; source: string }[];
@@ -74,7 +84,7 @@ export interface Video {
 }
 
 export interface Summary {
-  frames: number; valid_frames: number; risk_counts: Partial<Record<Risk, number>>;
+  frames: number; valid_frames: number; state_counts: Partial<Record<OutputState, number>>; risk_counts: Partial<Record<Risk, number>>;
   limiting_counts: Record<string, number>; min_recommended_kmh: number | null; median_recommended_kmh: number | null;
   median_lower_distance_m: number | null; median_ms: number | null; worst_seq: number | null;
 }
@@ -82,11 +92,11 @@ export interface Summary {
 export type SpeedSource = "none" | "simulated" | "log" | "manual" | "sensor";
 
 export interface Analysis {
-  id: string; video_id: string; name: string; status: "queued" | "running" | "done" | "failed" | "cancelled";
+  id: string; video_id: string | null; name: string; status: "queued" | "running" | "paused" | "done" | "failed" | "cancelled";
   progress: number; error: string | null; created: string; finished: string | null; info: VideoInfo;
-  paused: boolean;
-  request: { speed_source: SpeedSource; simulated_speed_kmh: number | null; rate_hz: number; settings: EngineSettings; live?: boolean };
+  request: { speed_source: SpeedSource; simulated_speed_kmh: number | null; rate_hz: number; settings: EngineSettings; live?: boolean; pictures?: boolean };
   summary: Summary | null;
+  models: { key: string; file: string; sha256: string }[];
 }
 
 export interface Sample {
@@ -109,16 +119,24 @@ export interface SafeSpeedResult {
 export type Severity = "notice" | "caution" | "warning" | "critical";
 
 export interface RoadEvent {
-  id: number; key: string; severity: Severity; title: string; detail: string; confidence: number | null;
+  id: number; key: string; severity: Severity; state: "confirmed" | "active" | "resolved"; title: string; detail: string; confidence: number | null;
   started: string; updated: string; active: boolean; frames: number;
+  evidence: { frame: number; tracks?: number[]; distance_m?: number | null; speed_kmh?: number | null; limit_kmh?: number | null; data_state: OutputState };
 }
+/** An event in a stored session. The times are seconds from its beginning. */
+export interface StoredEvent extends Omit<RoadEvent, "active"> { from_s: number; to_s: number }
+
+/** Percentiles over the latest measurements. p99 needs a hundred of them. */
+export interface Spread { n: number; mean: number; p50: number; p95: number; p99: number | null }
 
 export interface LiveResult {
   seq: number; captured_at: string; frame: Omit<Frame, "seq">; events: RoadEvent[];
   safe_range: { low: number; high: number } | null;
+  history: "saving" | "waiting" | "off";
   metrics: {
-    received: number; analysed: number; skipped: number; source_fps: number | null; analysed_fps: number | null;
+    received: number; analysed: number; skipped: number; failed: number; source_fps: number | null; analysed_fps: number | null;
     latency_ms: number; inference_ms: number;
+    spread: { queue: Spread | null; inference: Spread | null; total: Spread | null };
   };
 }
 
@@ -126,5 +144,7 @@ export interface SystemStatus {
   backend: string; message: string; uptime_s: number; processor: string; threads: number; cpu_percent: number | null;
   memory_mb: { server: number; free: number; total: number }; device: "CPU"; waiting_frames: number;
   models: { key: string; state: string }[];
+  provider: string; last_frame: string | null; frames: number; problems: Record<string, number>;
+  database: { state: "connecting" | "connected" | "unavailable" | "not configured"; message: string | null; schema: number | null; latency_ms: number | null };
   live: { source: string; paused: boolean; analysed_fps: number | null } | null;
 }

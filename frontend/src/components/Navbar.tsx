@@ -14,6 +14,13 @@ export function useBackendStatus(): { kind: StatusKind; text: string } {
   return { kind: "good", text: "Backend connected" };
 }
 
+export function useDatabaseStatus(): { kind: StatusKind; text: string } {
+  const state = useSystem().status?.database.state;
+  if (!state) return { kind: "off", text: "Unknown" };
+  return { connected: { kind: "good" as const, text: "Connected" }, connecting: { kind: "wait" as const, text: "Connecting" },
+    unavailable: { kind: "bad" as const, text: "Unavailable" }, "not configured": { kind: "bad" as const, text: "Not configured" } }[state];
+}
+
 export function Navbar({ onSignOut }: { onSignOut?: () => void }) {
   const { pathname } = useLocation(), here = currentDestination(pathname), backend = useBackendStatus();
   const deeper = here && here.to !== "/" && pathname !== here.to;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ConfirmDialog } from "../components/Dialog";
 import { DistanceRuler } from "../components/DistanceRuler";
-import { EpisodeList } from "../components/EpisodeList";
+import { EventLog } from "../components/EventLog";
 import { ExportLinks } from "../components/ExportLinks";
 import { FramePanel } from "../components/FramePanel";
 import { FrameView } from "../components/FrameView";
@@ -14,11 +14,11 @@ import { Reading, Readings } from "../components/Readings";
 import { Empty, Loading, Status } from "../components/Status";
 import { Timeline } from "../components/Timeline";
 import { useAnalysis } from "../hooks/useAnalysis";
-import { api } from "../services/api";
+import { api, pictureOf } from "../services/api";
 import "../styles/video-inspection.css";
-import type { Analysis, Frame } from "../types";
+import type { Analysis, Frame, StoredEvent } from "../types";
 import { clearCurrentId, currentId, setCurrentId } from "../utils/current";
-import { ANALYSIS_STATE, capital, clock, num, when } from "../utils/format";
+import { ANALYSIS_STATE, capital, clock, isBusy, num, when } from "../utils/format";
 
 export function VideoInspection() {
   const { id } = useParams(), go = useNavigate();
@@ -28,11 +28,11 @@ export function VideoInspection() {
 }
 
 function Session({ id }: { id: string }) {
-  const go = useNavigate(), { analysis: a, frames, error } = useAnalysis(id);
+  const go = useNavigate(), { analysis: a, frames, events, error } = useAnalysis(id);
   const [at, setAt] = useState(0), [follow, setFollow] = useState(true);
   const [ask, setAsk] = useState(false), [problem, setProblem] = useState(""), [waiting, setWaiting] = useState(false);
   useEffect(() => { if (a) setCurrentId(id); else if (error && id === currentId()) clearCurrentId(); }, [a, error, id]);
-  const busy = !!a && (a.status === "queued" || a.status === "running");
+  const busy = !!a && isBusy(a), paused = a?.status === "paused";
   const position = busy && follow ? Math.max(frames.length - 1, 0) : Math.min(at, Math.max(frames.length - 1, 0));
   const select = (i: number) => { setFollow(false); setAt(i); };
   const command = async (f: () => Promise<unknown>) => {
@@ -40,30 +40,30 @@ function Session({ id }: { id: string }) {
     try { await f(); setProblem(""); } catch (e) { setProblem((e as Error).message); } finally { setWaiting(false); setAsk(false); }
   };
   return <>
-    <PageHeader title={a?.name ?? "Video Inspection"} intro={a ? `${when(a.created)}. ${a.request.live ? "Recorded monitoring session" : `${a.info.width} by ${a.info.height} px, ${num(a.info.duration_s, 1)} s`}.` : undefined}>
+    <PageHeader title={a?.name ?? "Video Inspection"} intro={a ? `${when(a.created)}. ${a.request.live ? "Monitoring session" : `${a.info.width} by ${a.info.height} px, ${num(a.info.duration_s, 1)} s`}.` : undefined}>
       <div className="page-header__actions"><Link className="button" to="/inspect">New analysis</Link></div>
     </PageHeader>
     {error && <Notice bad title="The analysis could not be loaded"><p>{error} <Link to="/reports">See all sessions</Link></p></Notice>}
     {!a && !error && <Loading>Loading the analysis</Loading>}
     {a && <div className="video-inspection__progress l-panel">
-      <Status kind={busy ? (a.paused || a.status === "queued" ? "wait" : "good") : a.status === "failed" ? "bad" : "off"}>{a.paused && busy ? "Paused" : ANALYSIS_STATE[a.status]}</Status>
+      <Status kind={busy ? (a.status === "running" ? "good" : "wait") : a.status === "failed" ? "bad" : "off"}>{ANALYSIS_STATE[a.status]}</Status>
       {busy ? <><progress max={1} value={a.progress} aria-label="Progress" /><span className="u-num">{num(a.progress * 100)} %</span>
         <span className="video-inspection__buttons">
-          {!a.request.live && <button disabled={waiting || a.status === "queued"} onClick={() => void command(() => (a.paused ? api.resume(id) : api.pause(id)))}>{a.paused ? "Resume" : "Pause"}</button>}
+          {!a.request.live && <button disabled={waiting || a.status === "queued"} onClick={() => void command(() => (paused ? api.resume(id) : api.pause(id)))}>{paused ? "Resume" : "Pause"}</button>}
           {!a.request.live && <button className="button--danger" disabled={waiting} onClick={() => setAsk(true)}>Cancel</button>}</span></>
-        : <><span className="u-muted">{frames.length} {frames.length === 1 ? "frame" : "frames"} analysed{a.summary?.median_ms ? `, ${num(a.summary.median_ms)} ms each` : ""}</span>
+        : <><span className="u-muted">{a.summary?.frames ?? frames.length} {(a.summary?.frames ?? frames.length) === 1 ? "frame" : "frames"} analysed{a.summary?.median_ms ? `, ${num(a.summary.median_ms)} ms each` : ""}</span>
           {frames.length > 0 && <span className="video-inspection__buttons"><ExportLinks id={id} /></span>}</>}
     </div>}
     {(problem || a?.error) && <Notice bad title={problem ? "The command failed" : "The analysis stopped"}><p>{problem || a?.error}</p></Notice>}
     {a && !frames.length && (busy ? <Loading>The first frame will appear here</Loading> : <Empty title="No frame was analysed" action={<button onClick={() => go("/inspect")}>Start another analysis</button>} />)}
-    {a && frames.length > 0 && <Inspector a={a} frames={frames} at={position} setAt={select} busy={busy} follow={follow} onFollow={() => setFollow(true)} />}
+    {a && frames.length > 0 && <Inspector a={a} frames={frames} events={events} at={position} setAt={select} busy={busy} follow={follow} onFollow={() => setFollow(true)} />}
     <ConfirmDialog open={ask} danger title="Cancel this analysis?" text="Frames analysed so far are kept. The rest of the recording will not be analysed." action="Cancel analysis" busy={waiting}
       onClose={() => setAsk(false)} onConfirm={() => void command(() => api.cancel(id))} />
   </>;
 }
 
-function Inspector({ a, frames, at, setAt, busy, follow, onFollow }:
-  { a: Analysis; frames: Frame[]; at: number; setAt: (i: number) => void; busy: boolean; follow: boolean; onFollow: () => void }) {
+function Inspector({ a, frames, events, at, setAt, busy, follow, onFollow }:
+  { a: Analysis; frames: Frame[]; events: StoredEvent[]; at: number; setAt: (i: number) => void; busy: boolean; follow: boolean; onFollow: () => void }) {
   const f = frames[at], [play, setPlay] = useState(false);
   const pos = useRef({ at, setAt });
   pos.current = { at, setAt };
@@ -73,15 +73,15 @@ function Inspector({ a, frames, at, setAt, busy, follow, onFollow }:
     return () => window.clearInterval(t);
   }, [play, frames.length, a.request.rate_hz]);
   useEffect(() => { // preload so playback does not flash
-    for (const n of frames.slice(at + 1, at + 4)) new Image().src = api.imageUrl(a.id, n.seq);
-  }, [at, frames, a.id]);
+    for (const n of frames.slice(at + 1, at + 4)) { const src = pictureOf(a, n); if (src) new Image().src = src; }
+  }, [at, frames, a]);
 
   const react = f.speed.value === null ? null : (f.speed.value / 3.6) * Number(a.request.settings.reaction_time_s);
   const worst = a.summary?.worst_seq;
   const toggle = () => { if (!play && at === frames.length - 1) setAt(0); setPlay(!play); };
   return <>
     <section className="l-split video-inspection__body">
-      <FrameView frame={f} src={api.imageUrl(a.id, f.seq)}>
+      <FrameView frame={f} src={pictureOf(a, f)}>
         <div className="frame-view__bar">
           <button onClick={toggle}><Icon name={play ? "pause" : "play"} size={16} />{play ? "Pause" : "Play"}</button>
           <button onClick={() => setAt(at - 1)} disabled={at === 0} aria-label="Previous frame">Back</button>
@@ -96,7 +96,7 @@ function Inspector({ a, frames, at, setAt, busy, follow, onFollow }:
     <section className="l-section">
       <div className="l-row l-row--between"><h2>Speed and risk over the recording</h2>{worst != null && <button onClick={() => setAt(Math.max(frames.findIndex((x) => x.seq === worst), 0))}>Go to highest-risk frame</button>}</div>
       <Timeline frames={frames} at={at} onSelect={setAt} /></section>
-    <section className="l-section"><h2>Events</h2><EpisodeList frames={frames} onSelect={setAt} /></section>
+    <section className="l-section"><h2>Events</h2><EventLog events={events} frames={frames} onSelect={setAt} /></section>
     <section className="l-section"><h2>Stopping distance against the road ahead</h2>
       <DistanceRuler stop={f.stopping_distance.value} react={react} credited={f.valid ? f.clear_distance.lower : null}
         estimate={f.clear_distance.value} margin={Number(a.request.settings.standstill_margin_m)} /></section>
@@ -107,10 +107,10 @@ function Inspector({ a, frames, at, setAt, busy, follow, onFollow }:
         <Reading label="Path" value={f.path_source} />
         <Reading label="Processing time" kind="measured" value={`${num(f.timings_ms.total)} ms`} />
       </Readings>
-      <div className="l-scroll"><table><thead><tr><th>Object</th><th>Position</th><th className="u-num">Distance</th><th className="u-num">Score</th></tr></thead><tbody>
-        {f.objects.map((o, i) => <tr key={i}><td>{capital(o.label)}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
+      <div className="l-scroll"><table><thead><tr><th>Object</th><th className="u-num">Track</th><th>Position</th><th className="u-num">Distance</th><th className="u-num">Score</th></tr></thead><tbody>
+        {f.objects.map((o, i) => <tr key={i}><td>{capital(o.label)}</td><td className="u-num">{o.track.id}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
           <td className="u-num">{o.distance_m == null ? "n/a" : `${num(o.distance_m)} m`}</td><td className="u-num">{num(o.score, 2)}</td></tr>)}
-        {!f.objects.length && <tr><td colSpan={4}>No objects detected.</td></tr>}</tbody></table></div>
+        {!f.objects.length && <tr><td colSpan={5}>No objects detected.</td></tr>}</tbody></table></div>
     </div></section>
   </>;
 }

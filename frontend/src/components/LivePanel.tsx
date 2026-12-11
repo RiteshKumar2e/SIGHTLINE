@@ -1,7 +1,6 @@
-import type { LiveResult, Severity } from "../types";
+import type { LiveResult, OutputState, Severity } from "../types";
 import { advice, capital, MISSING, num } from "../utils/format";
-import { Notice } from "./Notice";
-import { Advice, QuantityReading, Reading, Readings } from "./Readings";
+import { DataState, FrameAdvice, QuantityReading, Reading, Readings } from "./Readings";
 import { Verdict } from "./RiskMark";
 
 const VULNERABLE = ["person", "bicycle", "motorcycle"], VEHICLES = ["car", "truck", "bus", "vehicle"];
@@ -9,8 +8,9 @@ const ANIMALS = ["cat", "dog", "horse", "sheep", "cow", "elephant"];
 const WORST_FIRST: Severity[] = ["critical", "warning", "caution", "notice"];
 
 /** Everything the latest analysed frame supports, most important first. */
-export function LivePanel({ result }: { result: LiveResult | null }) {
+export function LivePanel({ result, state }: { result: LiveResult | null; state: OutputState | null }) {
   if (!result) return <div className="l-stack"><h2>Assessment</h2>
+    {state && <DataState state={state}><p>There is no current result, so there is no speed advice.</p></DataState>}
     <p className="u-muted">Speed advice, detected hazards and their evidence appear here while monitoring runs. Earlier results are cleared when it stops.</p></div>;
   const f = result.frame, range = result.safe_range;
   const count = (labels: string[]) => {
@@ -20,8 +20,7 @@ export function LivePanel({ result }: { result: LiveResult | null }) {
   const hazard = result.events.filter((e) => e.active).sort((a, b) => WORST_FIRST.indexOf(a.severity) - WORST_FIRST.indexOf(b.severity))[0];
   const obstacle = f.cues["raised object in depth map"];
   return <div className="l-stack">
-    {range ? <Advice value={range.low} label="recommended maximum" note={`Best estimate without the uncertainty margin: ${advice(range.high)} km/h. Limited by ${f.limiting}.`} />
-      : <Notice warn title="No reliable speed advice"><p>{f.reasons[0] ?? "The evidence in this frame is not sufficient."} Fallback: {advice(f.recommended_speed.value)} km/h or less.</p></Notice>}
+    <FrameAdvice frame={f} note={range ? `Best estimate without the uncertainty margin: ${advice(range.high)} km/h. Limited by ${f.limiting}. ${f.guard_note}` : undefined} />
     <Verdict risk={f.risk} text={f.risk_text} />
     {hazard && hazard.detail !== f.risk_text && <p><strong>{hazard.title}.</strong> {hazard.detail}</p>}
     <Readings>

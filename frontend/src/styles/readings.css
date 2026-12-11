@@ -4,6 +4,14 @@
 .advice__note { grid-column: 1 / -1; margin-top: 8px; font-size: var(--size-small); color: var(--ink-2); }
 .advice--fallback .advice__value { color: var(--ink-2); }
 
+.advice__missing { font: 700 28px/1.1 var(--sans); }
+
+.data-state { display: grid; gap: 2px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); font-size: var(--size-small); color: var(--ink-2); }
+.data-state__name { font-weight: 600; color: var(--ink); }
+.data-state--valid { border-color: var(--green); }
+.data-state--low { border-color: var(--amber-fill); background: var(--amber-tint); }
+.data-state--none { border-style: dashed; }
+
 .readings { border-top: 1px solid var(--ink); }
 .readings__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .readings__label { font-size: 15px; }

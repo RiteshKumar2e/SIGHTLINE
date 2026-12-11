@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { ConfirmDialog } from "../components/Dialog";
 import { Notice } from "../components/Notice";
 import { NumberField } from "../components/NumberField";
@@ -12,18 +12,18 @@ import { api } from "../services/api";
 import "../styles/settings.css";
 import type { EngineSettings, SettingsResponse } from "../types";
 import { getConsent } from "../utils/analytics";
-import { fieldOk, num, parseNumber, SEVERITY } from "../utils/format";
+import { capital, duration, fieldOk, num, parseNumber, SEVERITY, timeOfDay } from "../utils/format";
 import { DEFAULTS, setPreferences, usePreferences, type Preferences } from "../utils/preferences";
-import { playAlert, prepareSound } from "../utils/sound";
+import { playAlert, prepareSound, soundState, watchSound } from "../utils/sound";
 
 type Spec = [key: string, label: string, unit?: string, optional?: boolean];
 const CAMERA: Spec[] = [["camera_height_m", "Lens height", "m"], ["hfov_deg", "Horizontal field of view", "degrees"], ["focal_px", "Focal length", "px", true], ["horizon_frac", "Horizon position"]];
 const ROAD: Spec[] = [["reaction_time_s", "Reaction time", "s"], ["grade", "Gradient"], ["lateral_friction", "Side friction in bends"], ["superelevation", "Superelevation"],
   ["standstill_margin_m", "Gap left after stopping", "m"], ["night_range_m", "Headlight range", "m"]];
 const DECISION: Spec[] = [["alpha", "Allowed exceedance share"], ["domain_inflation", "Widening for other cameras"], ["min_confidence", "Minimum road score"],
-  ["posted_limit_kmh", "Posted limit", "km/h", true], ["speed_ceiling_kmh", "Highest speed ever advised", "km/h"], ["fallback_kmh", "Fallback speed", "km/h"]];
+  ["posted_limit_kmh", "Posted limit", "km/h", true], ["speed_ceiling_kmh", "Highest speed ever advised", "km/h"], ["fallback_kmh", "Cap while the view is lost", "km/h"]];
 const ALL = [...CAMERA, ...ROAD, ...DECISION];
-const TABS = [["camera", "Camera"], ["processing", "Processing"], ["performance", "Performance"], ["notifications", "Notifications"], ["privacy", "Privacy"], ["application", "Application"]] as const;
+const TABS = [["camera", "Camera"], ["processing", "Processing"], ["performance", "Performance"], ["notifications", "Notifications"], ["privacy", "Privacy"], ["application", "Application"], ["diagnostics", "Diagnostics"]] as const;
 type Tab = (typeof TABS)[number][0];
 const ON_SERVER: Tab[] = ["camera", "processing"];
 const CHOICES = ["horizon_mode", "camera_calibrated", "friction", "light_mode", "use_depth", "detail"];
@@ -56,7 +56,8 @@ export function Settings() {
       const x = await api.saveSettings(body);
       setR(x);
       fill(x.settings);
-      toast({ title: "Settings saved", detail: "New analyses and monitoring sessions will use them." });
+      toast(x.saved ? { title: "Settings saved", detail: "New analyses and monitoring sessions will use them." }
+        : { title: "Settings in use, not saved yet", detail: "The database is not reachable. They are written once it is back, and lost if the server stops before that.", kind: "warn" });
     } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
   };
   const fields = (specs: Spec[]) => specs.map(([k, label, unit, opt]) => <NumberField key={k} id={k} label={label} unit={unit} optional={opt} {...limits(k)}
@@ -102,6 +103,7 @@ export function Settings() {
       {tab === "notifications" && <Notifications />}
       {tab === "privacy" && <Privacy />}
       {tab === "application" && <Application />}
+      {tab === "diagnostics" && <Diagnostics />}
     </div>
     <ConfirmDialog open={askReset} title="Fill in the default values?" text="All camera and processing values return to their defaults in this form. Nothing changes on the server until you save." action="Fill in defaults"
       onClose={() => setAskReset(false)} onConfirm={() => { fill(r.defaults); setAskReset(false); }} />
@@ -132,8 +134,8 @@ const Switch = ({ name, children }: { name: { [K in keyof Preferences]: Preferen
 };
 
 function Performance() {
-  const p = usePreferences(), { status: y } = useSystem();
-  return <><section className="l-stack"><p className="u-muted">These apply the next time monitoring starts on this device. What is reached depends on the server's processor, and the measured rate is shown while monitoring runs.</p>
+  const p = usePreferences();
+  return <section className="l-stack"><p className="u-muted">These apply the next time monitoring starts on this device. What is reached depends on the server's processor, and the measured rate is shown while monitoring runs.</p>
     <div className="fields">
       <div><label htmlFor="resolution" className="field__label">Frame height sent</label><select id="resolution" value={p.resolution} onChange={(e) => setPreferences({ resolution: Number(e.target.value) as Preferences["resolution"] })}>
         <option value={360}>360 px</option><option value={480}>480 px, recommended</option><option value={720}>720 px</option></select></div>
@@ -141,31 +143,53 @@ function Performance() {
         {[1, 2, 3, 5, 8, 10].map((n) => <option key={n} value={n}>{n} frames per second</option>)}</select><p className="field__help">A limit, not a promise</p></div>
       <div><label htmlFor="live-detail" className="field__label">Networks for live monitoring</label><select id="live-detail" value={p.detail} onChange={(e) => setPreferences({ detail: e.target.value as Preferences["detail"] })}>
         <option value="fast">Fast, smaller networks</option><option value="full">Full, about three times slower</option></select><p className="field__help">The fast networks have not been checked against reference distances.</p></div>
-    </div><Switch name="adaptive">Send smaller frames when results arrive late</Switch></section>
-    <section className="settings__group l-stack"><h2>Server now</h2><Readings>
-      <Reading label="Processor" value={y ? `${y.threads} threads` : "n/a"} from={y?.processor ?? "Not connected"} /><Reading label="Processor load" value={y?.cpu_percent != null ? `${num(y.cpu_percent)} %` : "n/a"} />
-      <Reading label="Server memory" value={y ? `${num(y.memory_mb.server)} MB` : "n/a"} /><Reading label="Free memory on the machine" value={y ? `${num(y.memory_mb.free / 1024, 1)} GB` : "n/a"} /></Readings></section></>;
+    </div><Switch name="adaptive">Send smaller frames when results arrive late</Switch></section>;
+}
+
+/** What the server reports about itself, for finding out why something does not work. */
+function Diagnostics() {
+  const { link, status: y } = useSystem(), d = y?.database;
+  if (!y || !d) return <Notice bad title="The backend is not connected"><p>{link === "connecting" ? "Waiting for the first status." : "Start the server, then this page fills in by itself."}</p></Notice>;
+  const problems = Object.entries(y.problems);
+  return <><div className="l-halves">
+    <section className="l-stack"><h2>Database</h2><Readings>
+      <Reading label="Turso" value={capital(d.state)} from={d.message ?? "Sessions, readings, events, settings and model versions are saved here"} />
+      <Reading label="Schema version" value={num(d.schema)} /><Reading label="Last answer took" value={d.latency_ms === null ? "n/a" : `${num(d.latency_ms)} ms`} /></Readings></section>
+    <section className="l-stack"><h2>Inference</h2><Readings>
+      <Reading label="State" value={capital(y.backend)} from={y.message} /><Reading label="Runs on" value="CPU" from={`${y.processor}, ${y.threads} threads, ONNX Runtime ${y.provider}`} />
+      <Reading label="Frames analysed since the start" value={num(y.frames)} from={y.last_frame ? `Latest at ${timeOfDay(y.last_frame)}` : "None yet"} />
+      <Reading label="Frames waiting" value={num(y.waiting_frames)} />
+      {y.models.map((m) => <Reading key={m.key} label={`Model ${m.key}`} value={m.state} />)}</Readings></section></div>
+    <section className="settings__group l-halves"><div className="l-stack"><h2>Machine</h2><Readings>
+      <Reading label="Processor load" value={y.cpu_percent === null ? "n/a" : `${num(y.cpu_percent)} %`} /><Reading label="Server memory" value={`${num(y.memory_mb.server)} MB`} />
+      <Reading label="Free memory" value={`${num(y.memory_mb.free / 1024, 1)} GB of ${num(y.memory_mb.total / 1024, 1)} GB`} /><Reading label="Running for" value={duration(y.uptime_s)} /></Readings></div>
+      <div className="l-stack"><h2>Warnings and errors since the start</h2>{problems.length ? <Readings>{problems.map(([k, n]) => <Reading key={k} label={k} value={num(n)} />)}</Readings> : <p className="u-muted">None. The server log has the details when there are any.</p>}</div></section></>;
 }
 
 function Notifications() {
-  const p = usePreferences();
-  return <section className="l-stack"><p className="u-muted">A warning is announced once when it begins, or when it becomes more severe. It is not repeated for every frame.</p>
+  const p = usePreferences(), sound = useSyncExternalStore(watchSound, soundState);
+  return <section className="l-stack"><p className="u-muted">A warning is announced once when it begins, or when it becomes more severe. It is not repeated for every frame, and a critical one never waits for a lesser one.</p>
     <div className="fields"><div><label htmlFor="from" className="field__label">Announce from</label><select id="from" value={p.alertFrom} onChange={(e) => setPreferences({ alertFrom: e.target.value as Preferences["alertFrom"] })}>
-      {(["caution", "warning", "critical"] as const).map((s) => <option key={s} value={s}>{SEVERITY[s]}</option>)}</select></div></div>
+      {(["caution", "warning", "critical"] as const).map((s) => <option key={s} value={s}>{SEVERITY[s]}</option>)}</select></div>
+      <div><label htmlFor="volume" className="field__label">Tone volume, {Math.round(p.volume * 100)} %</label><input id="volume" type="range" min={0.1} max={1} step={0.1} value={p.volume} disabled={!p.sound}
+        onChange={(e) => setPreferences({ volume: Number(e.target.value) })} /><p className="field__help">On top of the volume of this device</p></div></div>
     <div><Switch name="popups">Show a message on screen</Switch>
       <label className="choice"><input type="checkbox" checked={p.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />Play two short tones</label></div>
+    {p.sound && sound !== "ready" && <p className="u-small">{sound === "unsupported" ? "This browser cannot play tones." : "The browser is holding sound back. It is released when you press a button, for example the one below or Start monitoring."}</p>}
     <div><button disabled={!p.sound} onClick={() => { prepareSound(); window.setTimeout(() => playAlert("warning"), 60); }}>Play a test tone</button></div></section>;
 }
 
 function Privacy() {
-  return <section className="l-stack"><Switch name="record">Record analysed frames during monitoring, so a report can be made. Off by default.</Switch>
+  return <section className="l-stack"><div><Switch name="history">Keep a history of monitoring sessions: summary, events and one reading every 5 seconds. No pictures.</Switch>
+    <Switch name="record">Also keep every analysed picture, so a session can be inspected frame by frame. Off by default.</Switch></div>
     <Readings>
       <Reading label="Camera frames" value="Not stored" from="Analysed in memory on your own SIGHTLINE server, then discarded, unless recording is on" />
-      <Reading label="Recorded sessions" value="Until deleted" from="Frames and results stay on the server. Delete them on the Reports page" />
+      <Reading label="Session results" value="Until deleted" from="Kept in the Turso cloud database of the server owner: names, times, readings and events. Delete them on the Reports page" />
+      <Reading label="Recorded pictures" value="Until deleted" from="In a folder on the SIGHTLINE server. They are never sent to the database" />
       <Reading label="Uploaded videos" value="24 hours" from="Then deleted, unless the server owner changed the period" />
       <Reading label="Location" value="Speed only" from="Used only when GPS speed is chosen. The position itself is never sent" />
       <Reading label="Page-view counts" value={getConsent() === "all" ? "On" : "Off"} from="Your choice in the storage notice. Kept in this browser only" />
-      <Reading label="Other services" value="None" from="No footage or usage data is sent to anyone else" />
+      <Reading label="Other services" value="None" from="No footage, position or usage data is sent to anyone" />
     </Readings><p className="u-small u-muted">Road footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p></section>;
 }
 

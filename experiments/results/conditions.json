@@ -1,0 +1,123 @@
+{
+ "images": 120,
+ "synthetic_images": 40,
+ "threshold": 0.85,
+ "segmentation": {
+  "clean": {
+   "images": 120,
+   "iou": 0.742,
+   "precision": 0.936,
+   "recall": 0.782
+  },
+  "clean, um": {
+   "images": 40,
+   "iou": 0.766,
+   "precision": 0.914,
+   "recall": 0.826
+  },
+  "fog, 200 m": {
+   "images": 40,
+   "iou": 0.543,
+   "precision": 0.916,
+   "recall": 0.572
+  },
+  "fog, 100 m": {
+   "images": 40,
+   "iou": 0.499,
+   "precision": 0.964,
+   "recall": 0.509
+  },
+  "fog, 50 m": {
+   "images": 40,
+   "iou": 0.437,
+   "precision": 0.952,
+   "recall": 0.447
+  },
+  "night": {
+   "images": 40,
+   "iou": 0.637,
+   "precision": 0.937,
+   "recall": 0.665
+  },
+  "rain": {
+   "images": 40,
+   "iou": 0.515,
+   "precision": 0.943,
+   "recall": 0.532
+  },
+  "strong blur": {
+   "images": 40,
+   "iou": 0.234,
+   "precision": 0.853,
+   "recall": 0.244
+  },
+  "clean, umm": {
+   "images": 39,
+   "iou": 0.714,
+   "precision": 0.941,
+   "recall": 0.747
+  },
+  "clean, uu": {
+   "images": 41,
+   "iou": 0.76,
+   "precision": 0.956,
+   "recall": 0.788
+  }
+ },
+ "conditions": {
+  "clean": {
+   "frames": 40,
+   "refused": 0.0,
+   "advice_raised_over_2kmh": 0.0,
+   "median_advice_kmh": 21.3
+  },
+  "fog, 200 m": {
+   "frames": 40,
+   "refused": 0.3,
+   "advice_raised_over_2kmh": 0.143,
+   "median_advice_kmh": 22.6,
+   "true_fog_range_m": 200,
+   "fog_range_found": 0.325,
+   "fog_range_median_m": 164.8,
+   "fog_range_median_abs_err_share": 0.176
+  },
+  "fog, 100 m": {
+   "frames": 40,
+   "refused": 0.475,
+   "advice_raised_over_2kmh": 0.286,
+   "median_advice_kmh": 19.0,
+   "true_fog_range_m": 100,
+   "fog_range_found": 0.525,
+   "fog_range_median_m": 96.0,
+   "fog_range_median_abs_err_share": 0.33
+  },
+  "fog, 50 m": {
+   "frames": 40,
+   "refused": 0.4,
+   "advice_raised_over_2kmh": 0.208,
+   "median_advice_kmh": 16.1,
+   "true_fog_range_m": 50,
+   "fog_range_found": 0.7,
+   "fog_range_median_m": 39.0,
+   "fog_range_median_abs_err_share": 0.368
+  },
+  "night": {
+   "frames": 40,
+   "refused": 0.725,
+   "advice_raised_over_2kmh": 0.182,
+   "median_advice_kmh": 20.8
+  },
+  "rain": {
+   "frames": 40,
+   "refused": 0.125,
+   "advice_raised_over_2kmh": 0.171,
+   "median_advice_kmh": 21.1
+  },
+  "strong blur": {
+   "frames": 40,
+   "refused": 0.95,
+   "advice_raised_over_2kmh": 0.0,
+   "median_advice_kmh": 30.0
+  }
+ }
+}

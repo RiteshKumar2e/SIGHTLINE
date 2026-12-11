@@ -1,4 +1,5 @@
-import type { LiveResult, RoadEvent } from "../types";
+import type { LiveResult, RoadEvent, Spread } from "../types";
+import { spread } from "../utils/spread";
 import { preferences } from "../utils/preferences";
 import { ask, socket, SocketError, type SpeedMode } from "./socket";
 
@@ -18,18 +19,22 @@ export interface LiveState {
   result: LiveResult | null;
   resultAt: number;                                // performance.now() when it arrived
   roundTrip: number | null;                        // capture to result, measured in this browser
+  roundTrips: Spread | null;                       // the same over the latest 300 results
   picture: string | null;                          // the exact frame the result belongs to
   height: number;                                  // frame height being sent
   events: LiveEvent[];
   startedAt: number | null;
   sensor: SensorState;
   sensorKmh: number | null;
+  sensorAccuracy: number | null;                   // m
+  sensorAt: number;                                // performance.now() of the latest reading
   saved: string | null;
+  savedPictures: boolean;
 }
 
 const IDLE: LiveState = {
   phase: "idle", source: "device", problem: null, notice: "", cameras: [], cameraId: "", cameraOn: false, result: null, resultAt: 0,
-  roundTrip: null, picture: null, height: 480, events: [], startedAt: null, sensor: "off", sensorKmh: null, saved: null,
+  roundTrip: null, roundTrips: null, picture: null, height: 480, events: [], startedAt: null, sensor: "off", sensorKmh: null, sensorAccuracy: null, sensorAt: 0, saved: null, savedPictures: false,
 };
 
 const MAX_IN_FLIGHT = 2, TICK_MS = 25, MAX_EVENTS = 200, GIVE_UP_MS = 60_000, LATE_MS = 1200;
@@ -64,6 +69,8 @@ export class LiveMonitor {
   private inference = 0;                           // latest inference time reported by the server, ms
   private readonly sent = new Map<number, { at: number; url: string }>();
   private readonly delays: number[] = [];
+  private readonly trips: number[] = [];
+  private recording = false;
   private facing: "environment" | "user" = "environment";
   private sample = "";
   private speed: { mode: SpeedMode; speed_kmh: number | null } = { mode: "none", speed_kmh: null };
@@ -142,8 +149,9 @@ export class LiveMonitor {
     this.link++;
     this.inference = 0;
     this.inFlight = 0;
+    this.recording = p.record;
     await ask((ack) => socket.emit("live:start", {
-      client: this.client, source: this.state.source, sample: this.sample, max_hz: p.targetHz, detail: p.detail, record: p.record,
+      client: this.client, source: this.state.source, sample: this.sample, max_hz: p.targetHz, detail: p.detail, record: p.record, history: p.history,
       speed_mode: this.speed.mode, speed_kmh: this.speed.mode === "manual" ? this.speed.speed_kmh : null,
     }, ack));
     if (mine !== this.run) { socket.emit("live:stop", () => undefined); return; } // stopped while the server was opening it
@@ -267,6 +275,7 @@ export class LiveMonitor {
     this.release(Infinity);
     if (this.state.picture) URL.revokeObjectURL(this.state.picture);
     this.delays.length = 0;
+    this.trips.length = 0;
   }
 
   // messages
@@ -278,7 +287,8 @@ export class LiveMonitor {
     const url = picture ? URL.createObjectURL(new Blob([picture], { type: "image/jpeg" })) : sent?.url ?? null;
     this.sent.delete(r.seq);
     const roundTrip = sent ? Math.round(now - sent.at) : null;
-    this.set({ result: r, resultAt: now, roundTrip, picture: url, problem: null });
+    if (roundTrip !== null && this.trips.push(roundTrip) > 300) this.trips.shift();
+    this.set({ result: r, resultAt: now, roundTrip, roundTrips: spread(this.trips), picture: url, problem: null });
     if (old && old !== url) URL.revokeObjectURL(old);
     if (roundTrip !== null) this.adapt(roundTrip);
   };
@@ -324,7 +334,7 @@ export class LiveMonitor {
     if (!this.active) return;
     if (this.state.phase === "starting") return this.fail({ title: "The connection was lost", detail: "Monitoring did not start. Check the server and start again." });
     this.link++;
-    this.set({ phase: "reconnecting", result: null, events: this.state.events.map((e) => ({ ...e, active: false })) });
+    this.set({ phase: "reconnecting", result: null, events: this.state.events.map((e) => ({ ...e, active: false, state: "resolved" as const })) });
     window.clearTimeout(this.giveUp);
     this.giveUp = window.setTimeout(() => this.fail({ title: "The connection was lost", detail: "The backend did not come back within a minute, so monitoring has stopped." }), GIVE_UP_MS);
   };
@@ -398,13 +408,13 @@ export class LiveMonitor {
     this.end({ notice: "" });
     if (!open || !socket.connected) return;
     const r = await ask<{ saved: string | null }>((ack) => socket.emit("live:stop", ack)).catch(() => undefined);
-    if (r?.saved) this.set({ saved: r.saved });
+    if (r?.saved) this.set({ saved: r.saved, savedPictures: this.recording });
   }
 
   private fail(problem: Problem): void {
     const told = this.active && this.state.phase !== "starting" && socket.connected;
     this.end({ problem });
-    if (told) socket.emit("live:stop", (r) => { if (r.ok && r.data?.saved) this.set({ saved: r.data.saved }); });
+    if (told) socket.emit("live:stop", (r) => { if (r.ok && r.data?.saved) this.set({ saved: r.data.saved, savedPictures: this.recording }); });
   }
 
   private end(change: Partial<LiveState>): void {
@@ -418,7 +428,7 @@ export class LiveMonitor {
     void this.lock?.release().catch(() => undefined);
     this.lock = null;
     this.set({ phase: "idle", cameraOn: false, result: null, picture: null, startedAt: null, sensor: "off", sensorKmh: null,
-      events: this.state.events.map((e) => ({ ...e, active: false })), ...change });
+      events: this.state.events.map((e) => ({ ...e, active: false, state: "resolved" as const })), ...change });
   }
 
   dismissNotice(): void { this.set({ notice: "" }); }
@@ -440,8 +450,9 @@ export class LiveMonitor {
     this.set({ sensor: "waiting" });
     this.geo = navigator.geolocation.watchPosition((p) => {
       const v = p.coords.speed, kmh = v === null || !Number.isFinite(v) || v < 0 ? null : v * 3.6;
-      this.set({ sensor: kmh === null ? "no-speed" : "receiving", sensorKmh: kmh });
-      if (socket.connected) socket.emit("live:sensor", kmh);
+      const accuracy = Number.isFinite(p.coords.accuracy) ? p.coords.accuracy : null;
+      this.set({ sensor: kmh === null ? "no-speed" : "receiving", sensorKmh: kmh, sensorAccuracy: accuracy, sensorAt: performance.now() });
+      if (socket.connected) socket.emit("live:sensor", { kmh, accuracy_m: accuracy }); // the position itself stays here
     }, (e) => this.set({ sensor: e.code === e.PERMISSION_DENIED ? "denied" : "unavailable", sensorKmh: null }), { enableHighAccuracy: true, maximumAge: 1000 });
   }
 

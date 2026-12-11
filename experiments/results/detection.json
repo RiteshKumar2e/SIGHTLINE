@@ -1,0 +1,137 @@
+{
+ "recordings": 21,
+ "frames": 480,
+ "threshold": 0.35,
+ "networks": {
+  "full, yolox tiny": {
+   "vehicle": {
+    "labels": 776,
+    "found": 621,
+    "recall": 0.8,
+    "wrong": 152,
+    "precision": 0.803,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 223,
+      "recall": 0.969
+     },
+     "20 to 35 m": {
+      "labels": 372,
+      "recall": 0.844
+     },
+     "35 to 50 m": {
+      "labels": 181,
+      "recall": 0.503
+     }
+    }
+   },
+   "person": {
+    "labels": 27,
+    "found": 8,
+    "recall": 0.296,
+    "wrong": 37,
+    "precision": 0.178,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 11,
+      "recall": 0.455
+     },
+     "20 to 35 m": {
+      "labels": 11,
+      "recall": 0.273
+     },
+     "35 to 50 m": {
+      "labels": 5,
+      "recall": 0.0
+     }
+    }
+   },
+   "cyclist": {
+    "labels": 42,
+    "found": 16,
+    "recall": 0.381,
+    "wrong": null,
+    "precision": null,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 20,
+      "recall": 0.75
+     },
+     "20 to 35 m": {
+      "labels": 11,
+      "recall": 0.091
+     },
+     "35 to 50 m": {
+      "labels": 11,
+      "recall": 0.0
+     }
+    }
+   }
+  },
+  "fast, yolox nano": {
+   "vehicle": {
+    "labels": 776,
+    "found": 502,
+    "recall": 0.647,
+    "wrong": 160,
+    "precision": 0.758,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 223,
+      "recall": 0.928
+     },
+     "20 to 35 m": {
+      "labels": 372,
+      "recall": 0.61
+     },
+     "35 to 50 m": {
+      "labels": 181,
+      "recall": 0.376
+     }
+    }
+   },
+   "person": {
+    "labels": 27,
+    "found": 6,
+    "recall": 0.222,
+    "wrong": 34,
+    "precision": 0.15,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 11,
+      "recall": 0.455
+     },
+     "20 to 35 m": {
+      "labels": 11,
+      "recall": 0.091
+     },
+     "35 to 50 m": {
+      "labels": 5,
+      "recall": 0.0
+     }
+    }
+   },
+   "cyclist": {
+    "labels": 42,
+    "found": 13,
+    "recall": 0.31,
+    "wrong": null,
+    "precision": null,
+    "recall_by_distance": {
+     "0 to 20 m": {
+      "labels": 20,
+      "recall": 0.6
+     },
+     "20 to 35 m": {
+      "labels": 11,
+      "recall": 0.091
+     },
+     "35 to 50 m": {
+      "labels": 11,
+      "recall": 0.0
+     }
+    }
+   }
+  }
+ }
+}

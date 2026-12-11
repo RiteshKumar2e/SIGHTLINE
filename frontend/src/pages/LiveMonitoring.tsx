@@ -19,9 +19,10 @@ import { api } from "../services/api";
 import { LiveMonitor, type LiveEvent, type LiveState } from "../services/liveMonitor";
 import type { SpeedMode as Mode } from "../services/socket";
 import "../styles/live-monitoring.css";
-import { advice, capital, duration, fieldOk, num, parseNumber, SEVERITY, timeOfDay } from "../utils/format";
+import type { OutputState, Spread } from "../types";
+import { advice, capital, duration, fieldOk, num, parseNumber, SEVERITY, STATE, timeOfDay } from "../utils/format";
 import { preferences, setPreferences, usePreferences } from "../utils/preferences";
-import { playAlert, prepareSound } from "../utils/sound";
+import { playAlert, prepareSound, soundState, watchSound } from "../utils/sound";
 
 const LATE_AFTER_MS = 2500;
 const RANK = { notice: 0, caution: 1, warning: 2, critical: 3 };
@@ -61,6 +62,15 @@ function processing(s: LiveState, now: number): { kind: StatusKind; text: string
   }
 }
 
+/** The speed reading from this device, with how good and how old it is. Old readings are not used by the server either. */
+function sensorText(s: LiveState, now: number): string {
+  const age = (now - s.sensorAt) / 1000;
+  if (!s.sensorAt || s.sensor === "denied" || s.sensor === "unavailable") return SENSOR_TEXT[s.sensor];
+  if (age > 3) return `Last reading ${num(age)} s ago, too old to use`;
+  const near = s.sensorAccuracy === null ? "" : `, position within ${num(s.sensorAccuracy)} m${s.sensorAccuracy > 50 ? ", too vague to use" : ""}`;
+  return `${SENSOR_TEXT[s.sensor]}${s.sensorKmh === null ? "" : `, ${num(s.sensorKmh)} km/h`}${near}`;
+}
+
 export function LiveMonitoring() {
   const toast = useToast(), { link, status: system } = useSystem(), prefs = usePreferences(), phone = useMedia(PHONE);
   const monitor = useMemo(() => new LiveMonitor((e: LiveEvent) => {
@@ -69,7 +79,7 @@ export function LiveMonitoring() {
     if (p.popups) toast({ title: e.title, detail: e.detail, kind: e.severity === "critical" ? "critical" : "warn" });
     if (p.sound) playAlert(e.severity);
   }), [toast]);
-  const s = useSyncExternalStore(monitor.subscribe, monitor.snapshot);
+  const s = useSyncExternalStore(monitor.subscribe, monitor.snapshot), sound = useSyncExternalStore(watchSound, soundState);
   useEffect(() => monitor.mount(), [monitor]);
 
   const samples = useLoad(api.samples);
@@ -79,13 +89,14 @@ export function LiveMonitoring() {
   const [sheet, setSheet] = useState(false), [askClear, setAskClear] = useState(false);
   const running = s.phase === "running", active = s.phase !== "idle", now = useClock(active);
   const state = processing(s, now), fresh = running && s.result && now - s.resultAt <= LATE_AFTER_MS ? s.result : null;
+  const noResult: OutputState | null = fresh ? null : s.problem && active ? "PROCESSING_ERROR" : running && s.source === "device" && !s.cameraOn ? "SENSOR_UNAVAILABLE" : active && s.phase !== "starting" ? "INSUFFICIENT_DATA" : null;
   const speedOk = mode !== "manual" || fieldOk(speedText, 0, 200);
   const chosen = sample || samples.data?.[0]?.key || "";
   const testing = active ? s.source === "recording" : source === "recording";
   const still = testing || (view === "analysed" && !!s.picture); // markings fit this picture exactly; the moving preview has already changed
 
   useEffect(() => { if (speedOk) monitor.setSpeed(mode, parseNumber(speedText)); }, [monitor, mode, speedText, speedOk]);
-  useEffect(() => { if (s.saved) toast({ title: "Session recorded", detail: <Link to={`/inspect/${s.saved}`}>Open the recorded session</Link> }); }, [s.saved, toast]);
+  useEffect(() => { if (s.saved) toast({ title: "Session saved", detail: <Link to={s.savedPictures ? `/inspect/${s.saved}` : `/reports/${s.saved}`}>Open it</Link> }); }, [s.saved, s.savedPictures, toast]);
   useEffect(() => { if (s.notice) { toast({ title: s.notice }); monitor.dismissNotice(); } }, [s.notice, toast, monitor]);
   useEffect(() => { if (!active) setSheet(false); }, [active]);
 
@@ -108,7 +119,7 @@ export function LiveMonitoring() {
   </>;
 
   return <div className={`live-monitoring${active ? " live-monitoring--active" : ""}`}>
-    <PageHeader title="Live Monitoring" intro="Analyses the road in front of this device's camera. Frames go to your own SIGHTLINE server and are not stored unless you choose to record.">
+    <PageHeader title="Live Monitoring" intro="Analyses the road in front of this device's camera. Pictures go to your own SIGHTLINE server and are not stored unless you choose to record.">
       <div className="live-monitoring__states">
         <Status kind={!testing && s.cameraOn ? "good" : "off"}>{testing ? "Test recording" : s.cameraOn ? "Camera on" : "Camera off"}</Status>
         <span role="status"><Status kind={state.kind}>{state.text}</Status></span>
@@ -134,8 +145,9 @@ export function LiveMonitoring() {
         </div>
 
         {phone && active && <div className="live-monitoring__glance">
-          {fresh ? <><p className="live-monitoring__glance-speed"><strong>{advice(fresh.frame.recommended_speed.value)}</strong> km/h<br />
-            <span>{fresh.safe_range ? "recommended maximum" : "fallback, weak evidence"}</span></p><RiskMark risk={fresh.frame.risk} /></>
+          {fresh ? <>{fresh.frame.recommended_speed.value === null ? <p><strong>No speed advice</strong><br /><span className="u-small u-muted">{STATE[fresh.frame.state]}</span></p>
+            : <p className="live-monitoring__glance-speed"><strong>{advice(fresh.frame.recommended_speed.value)}</strong> km/h<br />
+              <span>{fresh.safe_range ? "recommended maximum" : "held from the last clear view"}, {STATE[fresh.frame.state].toLowerCase()}</span></p>}<RiskMark risk={fresh.frame.risk} /></>
             : <p className="u-muted">{state.text}</p>}
         </div>}
 
@@ -149,6 +161,7 @@ export function LiveMonitoring() {
           {phone && active && <button aria-haspopup="dialog" onClick={() => setSheet(true)}>Details</button>}
         </div>
         {cannot && <p className="u-muted u-small">{cannot}</p>}
+        {system?.database.message && (prefs.history || prefs.record) && <Notice warn small title={fresh?.history === "waiting" ? "Results are waiting for the database" : "This session is not being saved"}><p>{system.database.message}</p></Notice>}
         {s.problem && <Notice bad title={s.problem.title}><p>{s.problem.detail}</p></Notice>}
 
         {active && !testing && <div className="live-monitoring__options">
@@ -177,21 +190,22 @@ export function LiveMonitoring() {
               <p className="field__help">{MODE_HELP[mode]}</p></div>
             {mode === "manual" && <NumberField id="speed" label="Hypothetical speed" unit="km/h" min={0} max={200} value={speedText} onChange={setSpeedText} />}
           </div>
-          <div className="l-row"><SpeedMode source={mode} />{mode === "sensor" && active && <span className="u-small">{SENSOR_TEXT[s.sensor]}{s.sensorKmh !== null && `, ${num(s.sensorKmh)} km/h`}</span>}</div>
+          <div className="l-row"><SpeedMode source={mode} />{mode === "sensor" && active && <span className="u-small">{sensorText(s, now)}</span>}</div>
           <div>
             <label className="choice"><input type="checkbox" checked={prefs.record} disabled={active} onChange={(e) => setPreferences({ record: e.target.checked })} />
-              <span>Record analysed frames and results for a report<span className="field__help"> Off by default. Recorded frames stay on the server until you delete them.</span></span></label>
-            <label className="choice"><input type="checkbox" checked={prefs.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />Sound for new warnings</label>
+              <span>Keep every analysed picture<span className="field__help"> Off by default. {prefs.history ? "A summary and the events are kept either way." : "Session history is off in Settings, so nothing else is kept."}</span></span></label>
+            <label className="choice"><input type="checkbox" checked={prefs.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />
+              <span>Sound for new warnings{prefs.sound && active && sound !== "ready" && <span className="field__help"> {sound === "blocked" ? "The browser is holding sound back. Switch this off and on again." : "This browser cannot play tones."}</span>}</span></label>
           </div>
         </div>
+        {!(phone && active) && <section>{details}</section>}
       </div>
-      {!phone && <aside className="l-panel" aria-label="Assessment"><LivePanel result={fresh} /></aside>}
+      {!phone && <aside className="l-panel" aria-label="Assessment"><LivePanel result={fresh} state={noResult} /></aside>}
     </div>
-    {!(phone && active) && <section className="l-section">{details}</section>}
     <p className="live-monitoring__safety">Do not operate this page while driving. Set it up when parked, or let a passenger use it. Distances and speeds are estimates from one camera.</p>
 
-    <Sheet open={sheet} title="Details" onClose={() => setSheet(false)}><div className="l-stack"><LivePanel result={fresh} />{details}</div></Sheet>
-    <ConfirmDialog open={askClear} title="Clear finished events?" text="Events that have ended are removed from this list. Recorded sessions are not affected." action="Clear events"
+    <Sheet open={sheet} title="Details" onClose={() => setSheet(false)}><div className="l-stack"><LivePanel result={fresh} state={noResult} />{details}</div></Sheet>
+    <ConfirmDialog open={askClear} title="Clear finished events?" text="Events that have ended are removed from this list. Saved sessions are not affected." action="Clear events"
       onClose={() => setAskClear(false)} onConfirm={() => { monitor.clearEvents(); setAskClear(false); }} />
   </div>;
 }
@@ -207,33 +221,38 @@ function Events({ events, onClear }: { events: LiveEvent[]; onClear: () => void 
     </div>
     <EventList none={events.length ? "No event matches this filter." : "No events in this session."} rows={shown.map((e) => ({
       key: e.uid, time: timeOfDay(e.started), severity: e.severity, title: e.title, detail: e.detail,
-      meta: <>{e.active ? "Active" : `Ended ${timeOfDay(e.updated)}`}{e.confidence !== null && <><br /> Score {num(e.confidence, 2)}</>}</>,
+      meta: <>{e.state === "confirmed" ? "New" : e.active ? "Active" : `Ended ${timeOfDay(e.updated)}`}{e.confidence !== null && <><br /> Score {num(e.confidence, 2)}</>}</>,
     }))} />
   </>;
 }
 
 function Detections({ result }: { result: LiveState["result"] }) {
-  const list = result?.frame.objects ?? [];
+  const list = result?.frame.objects ?? [], lost = result?.frame.lost_objects ?? 0;
   if (!list.length) return <p className="u-muted">{result ? "Nothing was detected in the latest frame. Objects can be missed." : "Detections from the latest analysed frame appear here."}</p>;
-  return <div className="l-scroll"><table><thead><tr><th>Object</th><th>Position</th><th className="u-num">Distance, estimated</th><th className="u-num">Score</th></tr></thead>
-    <tbody>{list.map((o, i) => <tr key={i}><td>{capital(o.label)}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
-      <td className="u-num">{o.distance_m === null ? "n/a" : `${num(o.distance_m)} m`}</td><td className="u-num">{num(o.score, 2)}</td></tr>)}</tbody></table></div>;
+  return <div className="l-scroll"><table><thead><tr><th>Object</th><th>Track</th><th>Position</th><th className="u-num">Distance, estimated</th><th className="u-num">Score</th></tr></thead>
+    <tbody>{list.map((o) => <tr key={o.track.id}><td>{capital(o.label)}</td><td>{o.track.id}{o.track.state === "new" ? ", new" : `, followed for ${num(o.track.age_s, 1)} s`}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
+      <td className="u-num">{o.distance_m === null ? "n/a" : `${num(o.distance_m)} m`}</td><td className="u-num">{num(o.score, 2)}</td></tr>)}</tbody></table>
+    {lost > 0 && <p className="u-small u-muted">{lost} {lost === 1 ? "object" : "objects"} seen a moment ago {lost === 1 ? "is" : "are"} not in the latest frame.</p>}</div>;
 }
 
 function Performance({ s, fresh }: { s: LiveState; fresh: LiveState["result"] }) {
   const { status: y } = useSystem(), m = fresh?.metrics;
-  return <div className="l-halves">
+  const times: [string, Spread | null | undefined][] = [["Waiting for the networks", m?.spread.queue], ["Networks and geometry", m?.spread.inference], ["On the server, arrival to result", m?.spread.total], ["In this browser, capture to result", fresh ? s.roundTrips : null]];
+  return <div className="l-stack">
+    <div className="l-scroll"><table><caption className="u-hidden">Measured times in milliseconds</caption><thead><tr><th>Time, ms</th><th className="u-num">Median</th><th className="u-num">Mean</th><th className="u-num">P95</th><th className="u-num">P99</th><th className="u-num">Frames</th></tr></thead>
+      <tbody>{times.map(([k, t]) => <tr key={k}><td>{k}</td>{[t?.p50, t?.mean, t?.p95, t?.p99, t?.n].map((x, i) => <td key={i} className="u-num">{num(x)}</td>)}</tr>)}</tbody></table></div>
+    <p className="u-small u-muted">Measured over the latest 300 frames of this session. P99 needs at least 100.</p>
+    <div className="l-halves">
     <Readings>
       <Reading label="Analysed frames per second" value={num(m?.analysed_fps, 1)} from="Counted by the server over the last 5 s" />
       <Reading label="Frames received per second" value={num(m?.source_fps, 1)} />
-      <Reading label="Inference time" value={m ? `${num(m.inference_ms)} ms` : "n/a"} from="Networks and geometry, latest frame" />
-      <Reading label="Capture to result" value={s.roundTrip && fresh ? `${num(s.roundTrip)} ms` : "n/a"} from="Measured in this browser, network included" />
+      <Reading label="Session history" value={{ saving: "Saving", waiting: "Waiting for the database", off: "Not saved" }[fresh?.history ?? "off"]} />
     </Readings>
     <Readings>
-      <Reading label="Frames analysed, skipped" value={m ? `${m.analysed}, ${m.skipped}` : "n/a"} from="A waiting frame is replaced by a newer one instead of queueing" />
+      <Reading label="Frames analysed, skipped, failed" value={m ? `${m.analysed}, ${m.skipped}, ${m.failed}` : "n/a"} from="A waiting frame is replaced by a newer one instead of queueing" />
       <Reading label="Frame height sent" value={s.phase !== "idle" && s.source === "device" ? `${s.height} px` : "n/a"} />
       <Reading label="Server memory" value={y ? `${num(y.memory_mb.server)} MB` : "n/a"} from={y && `${num(y.memory_mb.free / 1024, 1)} GB of ${num(y.memory_mb.total / 1024, 1)} GB free on the machine`} />
       <Reading label="Processor load" value={y?.cpu_percent != null ? `${num(y.cpu_percent)} %` : "n/a"} from={y && `${y.processor}, ${y.threads} inference threads, no GPU`} />
-    </Readings>
+    </Readings></div>
   </div>;
 }

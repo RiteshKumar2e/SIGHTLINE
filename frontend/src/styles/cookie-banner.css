@@ -3,5 +3,5 @@
 .cookie-banner__text { font-size: var(--size-small); color: var(--ink-2); }
 .cookie-banner__actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
 @media (max-width: 820px), (max-height: 500px) {
-  .cookie-banner { left: var(--gutter); right: var(--gutter); max-width: none; bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + var(--s3)); }
+  .cookie-banner { left: var(--gutter); right: var(--gutter); max-width: none; top: calc(var(--navbar-h) + var(--s2)); bottom: auto; } /* at the bottom it would cover the Start button */
 }

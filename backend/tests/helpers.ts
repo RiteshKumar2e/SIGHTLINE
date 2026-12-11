@@ -7,7 +7,9 @@ import os from 'node:os'
 import path from 'node:path'
 import ffmpeg from 'ffmpeg-static'
 import sharp from 'sharp'
+import Database from 'better-sqlite3'
 import { createApp, type App } from '../src/app.js'
+import type { ResultSet, SqlClient, Statement } from '../src/database/client.js'
 import { readEnv } from '../src/config/env.js'
 import type { Engine, EngineState } from '../src/inference/engine.js'
 import { ModelError } from '../src/inference/networks.js'
@@ -49,7 +51,7 @@ export class LocalEngine implements Engine {
     return r
   }
   endStream(id: string): void { this.p.end(id) }
-  state(): EngineState { return { ready: true, error: null, models: [], waiting: 0 } }
+  state(): EngineState { return { ready: true, error: null, models: [], waiting: 0, frames: 0, last_frame: null } }
   async close(): Promise<void> { await this.last }
 }
 
@@ -70,14 +72,34 @@ export function video(file: string, seconds = 3, size = '640x360', extra: string
   return file
 }
 
-export interface Running { app: App; url: string; dir: string; stop(): Promise<void> }
+/**
+ * Stands in for the remote database, in memory and in tests only. It runs the real SQL, so a broken statement or
+ * constraint fails here too. It says nothing about the network or about Turso itself.
+ */
+export class TestDatabase implements SqlClient {
+  private readonly db = new Database(':memory:')
+  down: Error | null = null
+  calls = 0
+  constructor() { this.db.pragma('foreign_keys = ON') }
+  private one({ sql, args = [] }: Statement): ResultSet {
+    const q = this.db.prepare(sql)
+    if (!q.reader) return { columns: [], rows: [], rowsAffected: q.run(...args).changes }
+    return { columns: q.columns().map((c) => c.name), rows: q.all(...args) as Record<string, unknown>[], rowsAffected: 0 }
+  }
+  async execute(s: Statement): Promise<ResultSet> { this.calls++; if (this.down) throw this.down; return this.one(s) }
+  async batch(list: Statement[]): Promise<ResultSet[]> { this.calls++; if (this.down) throw this.down; return this.db.transaction(() => list.map((s) => this.one(s)))() }
+  close(): void { /* a remote database outlives the server */ }
+}
 
-export async function start(eyes: Perception, extra: Record<string, string> = {}, dir = mkdtempSync(path.join(os.tmpdir(), 'sightline-'))): Promise<Running> {
+export interface Running { app: App; url: string; dir: string; db: TestDatabase; stop(): Promise<void> }
+
+export async function start(eyes: Perception, extra: Record<string, string> = {}, dir = mkdtempSync(path.join(os.tmpdir(), 'sightline-')), db = new TestDatabase()): Promise<Running> {
   const env = readEnv({ SIGHTLINE_DATA_DIR: dir, SIGHTLINE_SAMPLES_DIR: path.join(dir, 'samples'), SIGHTLINE_MAX_UPLOAD_MB: '8', ...extra })
-  const app = createApp(env, new LocalEngine(eyes))
+  const app = createApp(env, new LocalEngine(eyes), null, async () => db)
+  await app.connected
   await new Promise<void>((ok) => { app.http.listen(0, '127.0.0.1', ok) })
   return {
-    app, dir, url: `http://127.0.0.1:${(app.http.address() as AddressInfo).port}`,
+    app, dir, db, url: `http://127.0.0.1:${(app.http.address() as AddressInfo).port}`,
     stop: async () => { await app.close(); await rm(dir, { recursive: true, force: true, maxRetries: 5 }) },
   }
 }

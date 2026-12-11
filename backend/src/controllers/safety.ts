@@ -24,7 +24,7 @@ export function safetyController(ctx: Context): Record<'settings' | 'saveSetting
   const settings: RequestHandler = (_req, res) => {
     const s = ctx.settings(), m = loadMargins(s.alpha, s.domain_inflation)
     res.json({
-      settings: s, defaults: DEFAULT_SETTINGS, schema: SETTINGS_JSON_SCHEMA, friction: SCENARIOS.map(({ key, label, source }) => ({ key, label, source })),
+      settings: s, saved: ctx.settingsSaved, defaults: DEFAULT_SETTINGS, schema: SETTINGS_JSON_SCHEMA, friction: SCENARIOS.map(({ key, label, source }) => ({ key, label, source })),
       calibration: { calibrated: m.calibrated, source: m.source, frames: m.n, q_theta_mrad: m.qTheta * 1e3, q_kappa_per_km: m.qKappa * 1e3, ceiling_m: m.ceiling(s.camera_height_m), check: m.check },
     })
   }
@@ -35,7 +35,7 @@ export function safetyController(ctx: Context): Record<'settings' | 'saveSetting
   }
   return {
     settings,
-    saveSettings: (req, res, next) => { ctx.store.setValue('settings', parse(EngineSettingsSchema, req.body)); return settings(req, res, next) },
+    saveSettings: async (req, res, next) => { await ctx.saveSettings(parse(EngineSettingsSchema, req.body)); return settings(req, res, next) },
     safeSpeed: (req, res) => {
       const { b, s, f, r } = compute(req.body)
       const v = b.speed_kmh === null ? null : kmhToMs(b.speed_kmh)
@@ -46,7 +46,7 @@ export function safetyController(ctx: Context): Record<'settings' | 'saveSetting
       const kmh = (u: number | null): number | null => (u === null ? null : msToKmh(u))
       const total = stop(v), react = v === null ? null : v * s.reaction_time_s
       res.json({
-        provenance: 'simulated', recommended_kmh: kmh(r.speed), point_kmh: kmh(r.point), sight_kmh: kmh(r.vSight), curve_kmh: kmh(r.vCurve), limiting: r.limiting,
+        provenance: 'simulated', state: r.valid ? 'VALID_ESTIMATE' : 'INSUFFICIENT_DATA', recommended_kmh: kmh(r.speed), point_kmh: kmh(r.point), sight_kmh: kmh(r.vSight), curve_kmh: kmh(r.vCurve), limiting: r.limiting,
         credited_distance_m: r.dLower, stopping_distance_m: total, reaction_distance_m: react, braking_distance_m: total === null || react === null ? null : total - react,
         friction: { label: f.label, value: muAt(f, v ?? r.speed ?? 0), source: f.source },
         curve: Array.from({ length: 25 }, (_, i) => ({ speed_kmh: i * 5, distance_m: stop(kmhToMs(i * 5)) })),

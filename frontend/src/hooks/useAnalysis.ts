@@ -1,17 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../services/api";
 import { socket } from "../services/socket";
-import type { Analysis, Frame } from "../types";
+import type { Analysis, Frame, StoredEvent } from "../types";
 
 /** Follows an analysis: progress is pushed over the socket, frames are fetched as they appear. */
 export function useAnalysis(id: string | undefined) {
   const [analysis, setAnalysis] = useState<Analysis | null>(null);
   const [frames, setFrames] = useState<Frame[]>([]);
+  const [events, setEvents] = useState<StoredEvent[]>([]);
   const [error, setError] = useState("");
   const last = useRef(-1);
 
   useEffect(() => {
-    setAnalysis(null); setFrames([]); setError("");
+    setAnalysis(null); setFrames([]); setEvents([]); setError("");
     last.current = -1;
     if (!id) return;
     let live = true, busy = false, again = false;
@@ -22,9 +23,10 @@ export function useAnalysis(id: string | undefined) {
       try {
         do {
           again = false;
-          const [a, fs] = await Promise.all([api.analysis(id), api.frames(id, last.current)]);
+          const [a, fs, es] = await Promise.all([api.analysis(id), api.frames(id, last.current), api.events(id)]);
           if (!live) return;
           setAnalysis(a);
+          setEvents(es);
           setError("");
           if (fs.length) {
             last.current = fs[fs.length - 1].seq;
@@ -48,5 +50,5 @@ export function useAnalysis(id: string | undefined) {
     };
   }, [id]);
 
-  return { analysis, frames, error };
+  return { analysis, frames, events, error };
 }

@@ -6,8 +6,8 @@ const optional = (lo: number, hi: number, about = '') => z.number().min(lo).max(
 
 const fields = z.object({
   // camera
-  camera_height_m: num(0.5, 4, 1.3, 'Lens height above the road'),
-  hfov_deg: num(20, 150, 70, 'Horizontal field of view'),
+  camera_height_m: num(0.5, 4, 1.3, 'From the road surface to the lens'),
+  hfov_deg: num(20, 150, 70, 'What the lens sees from edge to edge. Phones are often 65 to 75'),
   focal_px: optional(50, 10000, 'Calibrated focal length, overrides the field of view'),
   horizon_frac: num(0.1, 0.9, 0.5, 'Horizon height as a share of image height from the top'),
   horizon_mode: z.enum(['auto', 'fixed']).default('auto'),
@@ -26,7 +26,7 @@ const fields = z.object({
   min_confidence: num(0.5, 0.94, 0.8, 'Required mean road score along the corridor'),
   posted_limit_kmh: optional(10, 130),
   speed_ceiling_kmh: num(20, 120, 80),
-  fallback_kmh: num(5, 60, 30),
+  fallback_kmh: num(5, 60, 30, 'Cap on advice held over for up to three seconds when the road is lost from view'),
   night_range_m: num(10, 150, 40, 'Assumed dipped-beam range'),
   light_mode: z.enum(['auto', 'day', 'night']).default('auto').describe('Set night after dark. Automatic detection misses lit streets'),
   // processing

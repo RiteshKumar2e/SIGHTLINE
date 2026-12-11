@@ -1,10 +1,12 @@
 /** Builds the application. Nothing here waits for models: the API answers while they load. */
-import { existsSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { createServer, type Server as HttpServer } from 'node:http'
 import { createServer as createSecureServer } from 'node:https'
 import path from 'node:path'
 import express from 'express'
 import { ROOT, type Env } from './config/env.js'
+import { openTurso, type SqlClient } from './database/client.js'
 import { Store } from './database/store.js'
 import type { Engine } from './inference/engine.js'
 import { errorHandler } from './middleware/errors.js'
@@ -19,14 +21,29 @@ import { log } from './utils/log.js'
 import { createSockets } from './websocket/index.js'
 import { LiveHub } from './websocket/live.js'
 
-export interface App { http: HttpServer; ctx: Context; close(): Promise<void> }
+export interface App { http: HttpServer; ctx: Context; connected: Promise<void>; close(): Promise<void> }
 
-export function createApp(env: Env, engine: Engine, tls: { key: string; cert: string } | null = null): App {
-  const store = new Store(path.join(env.DATA_DIR, 'sightline.db'))
+/** A random name for this installation, so that servers sharing one database do not touch each other's sessions. */
+function instanceOf(dir: string): string {
+  const file = path.join(dir, 'instance-id')
+  if (existsSync(file)) return readFileSync(file, 'utf8').trim()
+  mkdirSync(dir, { recursive: true })
+  const id = randomUUID()
+  writeFileSync(file, id)
+  return id
+}
+
+export function createApp(env: Env, engine: Engine, tls: { key: string; cert: string } | null = null, database: () => Promise<SqlClient> = () => openTurso(env)): App {
+  const store = new Store(database, instanceOf(env.DATA_DIR))
   const jobs = new JobManager(env, store, engine)
   const ctx = new Context(env, store, engine, jobs, new SpeedSensor())
   const hub = new LiveHub(ctx)
-  const system = new SystemMonitor(engine, () => hub.active, env.THREADS || defaultThreads())
+  const system = new SystemMonitor(engine, () => hub.active, env.THREADS || defaultThreads(), () => store.status())
+  store.on('connected', () => {
+    void ctx.syncSettings().catch((e: unknown) => log.error('settings could not be read', e))
+    void store.registerModels().catch((e: unknown) => log.error('models could not be registered', e))
+  })
+  const connected = store.connect()
   void jobs.sweep().catch((e: unknown) => log.error('cleanup failed', e))
 
   const app = express()
@@ -45,7 +62,7 @@ export function createApp(env: Env, engine: Engine, tls: { key: string; cert: st
   const http = tls ? (createSecureServer(tls, app) as unknown as HttpServer) : createServer(app)
   const io = createSockets(http, ctx, hub, system)
   return {
-    http, ctx,
+    http, ctx, connected,
     close: async () => {
       await hub.close()
       await jobs.close()

@@ -5,7 +5,7 @@ import { EventEngine } from '../src/services/events.js'
 import type { LiveResult } from '../src/services/live-session.js'
 import { quantity, type FrameResult } from '../src/services/types.js'
 import { loadCv } from '../src/vision/cv.js'
-import { FakeEyes, scene, start, video, type Running } from './helpers.js'
+import { FakeEyes, scene, start, TestDatabase, video, type Running } from './helpers.js'
 
 let jpeg: Buffer
 beforeAll(async () => { await loadCv(); jpeg = await scene() }, 60_000)
@@ -36,7 +36,49 @@ describe('live monitoring', () => {
     expect(got[0]).toMatchObject({ frame: { valid: true, speed: { value: null, provenance: 'unavailable' }, risk: 'insufficient' } })
     expect(got[0]!.safe_range!.low).toBeLessThan(got[0]!.safe_range!.high)
     expect(got[2]!.metrics).toMatchObject({ received: 3, analysed: 3, skipped: 0 })
+    expect(got[2]!.history).toBe('saving')
+    const { saved } = (await c.emitWithAck('live:stop')).data // a summary, without pictures
+    const a = await (await fetch(`${s.url}/api/analyses/${saved}`)).json()
+    expect(a).toMatchObject({ status: 'done', video_id: null, summary: { frames: 3, worst_seq: null }, request: { live: true, pictures: false } })
+    expect(await (await fetch(`${s.url}/api/analyses/${saved}/frames`)).json()).toHaveLength(1)
+    expect((await fetch(`${s.url}/api/analyses/${saved}/frames/0/image`)).status).toBe(404)
+    expect((await fetch(`${s.url}/api/analyses/${saved}/report.pdf`)).status).toBe(200)
+  })
+
+  it('keeps nothing when history is switched off', async () => {
+    s = await start(new FakeEyes())
+    const c = await connect(), got = results(c)
+    await begin(c, { history: false })
+    await push(c)
+    await wait(50)
+    expect(got[0]!.history).toBe('off')
     expect((await c.emitWithAck('live:stop')).data.saved).toBeNull()
+    expect(await (await fetch(`${s.url}/api/analyses`)).json()).toEqual([])
+  })
+
+  it('goes on without the database and says so', async () => {
+    const db = new TestDatabase()
+    db.down = new Error('fetch failed')
+    s = await start(new FakeEyes(), {}, undefined, db)
+    const c = await connect(), got = results(c)
+    expect((await begin(c, { record: true })).ok).toBe(true)
+    await push(c)
+    await wait(50)
+    expect(got[0]).toMatchObject({ history: 'off', frame: { valid: true } })
+  })
+
+  it('uses a satellite speed only when the position is good enough, and the higher of two sources', async () => {
+    s = await start(new FakeEyes())
+    const c = await connect(), got = results(c)
+    await begin(c, { speed_mode: 'sensor' })
+    c.emit('live:sensor', { kmh: 42, accuracy_m: 180 })
+    await push(c)
+    c.emit('live:sensor', { kmh: 42, accuracy_m: 8 })
+    await fetch(`${s.url}/api/sensor/speed`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"speed_kmh": 60}' })
+    await push(c)
+    await wait(50)
+    expect(got[0]!.frame.speed).toMatchObject({ value: null, note: expect.stringContaining('180 m') })
+    expect(got[1]!.frame.speed).toMatchObject({ value: 60, note: expect.stringContaining('disagree') })
   })
 
   it('keeps only the newest frame when the sender is faster', async () => {
@@ -60,7 +102,7 @@ describe('live monitoring', () => {
     await push(c)
     await c.emitWithAck('live:speed', { mode: 'sensor', speed_kmh: 90 })
     await push(c)
-    c.emit('live:sensor', 42)
+    c.emit('live:sensor', { kmh: 42, accuracy_m: 8 })
     await push(c)
     await wait(3200)
     await push(c)
@@ -161,17 +203,18 @@ describe('events', () => {
   const result = (p: Partial<FrameResult> = {}): FrameResult => ({
     valid: true, reasons: [], objects: [], cues: {}, haze: false, light: 'day', risk: 'low', risk_text: 'text', speed: quantity(30, 'km/h', 'simulated'),
     fog_range: quantity(null, 'm', 'estimated'), clear_distance: quantity(40, 'm', 'estimated'), confidence: quantity(0.9, 'share', 'estimated'),
-    curve_speed: quantity(35, 'km/h', 'derived'), sight_speed: quantity(45, 'km/h', 'derived'), curve_radius: quantity(900, 'm', 'estimated'), ...p,
+    curve_speed: quantity(35, 'km/h', 'derived'), sight_speed: quantity(45, 'km/h', 'derived'), curve_radius: quantity(900, 'm', 'estimated'), recommended_speed: quantity(32, 'km/h', 'derived'), ...p,
   }) as FrameResult
-  const person = { label: 'person', score: 0.8, box: [0, 0, 1, 1], in_path: true, near_path: true, distance_m: 12 }
+  const person = { label: 'person', score: 0.8, box: [0, 0, 1, 1], in_path: true, near_path: true, distance_m: 12, track: { id: 4, state: 'tracked' as const, age_s: 1, hits: 5 } }
 
   it('opens once, updates silently, closes, and respects the cooldown', () => {
     const e = new EventEngine()
     expect(e.update(result({ objects: [person] }), 0)).toEqual([])
-    expect(e.update(result({ objects: [person] }), 0.2)).toMatchObject([{ title: 'Person in the vehicle path', severity: 'warning', active: true, confidence: 0.8 }])
-    expect(e.update(result({ objects: [person] }), 0.4)).toEqual([])
+    expect(e.update(result({ objects: [person] }), 0.2)).toMatchObject([{ title: 'Person in the vehicle path', severity: 'warning', active: true, state: 'confirmed', confidence: 0.8, evidence: { tracks: [4], distance_m: 12 } }])
+    expect(e.update(result({ objects: [person] }), 0.4)).toMatchObject([{ id: 1, state: 'active' }])
+    expect(e.update(result({ objects: [person] }), 0.6)).toEqual([])
     expect(e.update(result(), 1)).toEqual([])
-    expect(e.update(result(), 2.5)).toMatchObject([{ active: false, frames: 2 }])
+    expect(e.update(result(), 2.7)).toMatchObject([{ active: false, state: 'resolved', frames: 3 }])
     e.update(result({ objects: [person] }), 3)
     expect(e.update(result({ objects: [person] }), 3.2)).toEqual([])
     expect(e.update(result({ objects: [person] }), 13)).toHaveLength(1)

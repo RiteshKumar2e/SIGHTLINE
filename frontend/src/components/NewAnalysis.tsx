@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useLoad } from "../hooks/useLoad";
+import { useSystem } from "../hooks/useSystem";
 import { api } from "../services/api";
 import "../styles/new-analysis.css";
 import type { Sample, Video } from "../types";
@@ -19,7 +20,8 @@ export function NewAnalysis({ onStart }: { onStart: (id: string) => void }) {
 }
 
 function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
-  const samples = useLoad(api.samples), list = useLoad(api.analyses), toast = useToast();
+  const samples = useLoad(api.samples), list = useLoad(api.analyses), toast = useToast(), away = useSystem().status?.database.message;
+  const done = list.data?.filter((a) => !a.request.live) ?? [];
   const [file, setFile] = useState<File | null>(null), [log, setLog] = useState<File | null>(null);
   const [busy, setBusy] = useState(""), [error, setError] = useState("");
   const run = async (what: string, f: () => Promise<Video>) => {
@@ -40,6 +42,7 @@ function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
   };
   return <>
     {error && <Notice bad title="The recording could not be opened"><p>{error}</p></Notice>}
+    {away && <Notice warn title="Recordings cannot be analysed now"><p>{away} Their results have nowhere to be kept. Live monitoring works without the database.</p></Notice>}
     <div className="l-halves new-analysis">
       <form className="l-stack l-panel" onSubmit={(e) => { e.preventDefault(); if (!file) { setError("Select a road video file first."); return; } void run("upload", () => api.upload(file, log)); }}>
         <h2>Your recording</h2>
@@ -49,7 +52,7 @@ function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
         <div><label htmlFor="log" className="field__label">Vehicle speed log, optional</label>
           <input id="log" type="file" accept=".csv" onChange={(e) => setLog(e.target.files?.[0] ?? null)} />
           <p className="field__help">CSV with columns time_s and speed_kmh, for example from a GPS logger.</p></div>
-        <div><button className="button--primary" disabled={!file || !!busy} aria-busy={busy === "upload"}>{busy === "upload" ? "Uploading" : "Upload and continue"}</button></div>
+        <div><button className="button--primary" disabled={!file || !!busy || !!away} aria-busy={busy === "upload"}>{busy === "upload" ? "Uploading" : "Upload and continue"}</button></div>
       </form>
       <div><h2>Sample recordings</h2>
         {samples.error && <p className="u-error">{samples.error}</p>}
@@ -57,12 +60,12 @@ function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
         {samples.data?.map((s) => <div className="new-analysis__sample" key={s.key}>
           <div><h3>{s.title}</h3><p className="u-small">{s.description}</p>
             <p className="new-analysis__credit">{s.attribution}, {s.license}. <a href={s.source_url} target="_blank" rel="noreferrer">Source</a></p></div>
-          <button onClick={() => void pick(s)} disabled={!!busy} aria-label={`Use ${s.title}`}>{busy === s.key ? "Opening" : "Use"}</button></div>)}
+          <button onClick={() => void pick(s)} disabled={!!busy || !!away} aria-label={`Use ${s.title}`}>{busy === s.key ? "Opening" : "Use"}</button></div>)}
       </div>
     </div>
-    {!!list.data?.length && <section className="l-section"><div className="l-row l-row--between"><h2>Analysed recordings</h2><Link to="/reports">All reports</Link></div>
+    {done.length > 0 && <section className="l-section"><div className="l-row l-row--between"><h2>Analysed recordings</h2><Link to="/reports">All reports</Link></div>
       <div className="l-scroll"><table><thead><tr><th>Recording</th><th>Started</th><th>Status</th><th className="u-num">Frames</th></tr></thead>
-        <tbody>{list.data.slice(0, 8).map((a) => <tr key={a.id}><td><Link to={`/inspect/${a.id}`}>{a.name}</Link></td><td>{when(a.created)}</td><td>{ANALYSIS_STATE[a.status]}</td><td className="u-num">{a.summary?.frames ?? "n/a"}</td></tr>)}</tbody></table></div></section>}
+        <tbody>{done.slice(0, 8).map((a) => <tr key={a.id}><td><Link to={`/inspect/${a.id}`}>{a.name}</Link></td><td>{when(a.created)}</td><td>{ANALYSIS_STATE[a.status]}</td><td className="u-num">{a.summary?.frames ?? "n/a"}</td></tr>)}</tbody></table></div></section>}
   </>;
 }
 

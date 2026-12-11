@@ -3,7 +3,7 @@ import { FrameView } from "../components/FrameView";
 import { PlanView } from "../components/PlanView";
 import { QuantityReading, Reading, Readings } from "../components/Readings";
 import { Timeline } from "../components/Timeline";
-import { api } from "../services/api";
+import { pictureOf } from "../services/api";
 import "../styles/road-geometry.css";
 import type { Analysis, Frame } from "../types";
 import { clock, MISSING, num } from "../utils/format";
@@ -23,7 +23,7 @@ function Body({ a, frames, at, setAt }: { a: Analysis; frames: Frame[]; at: numb
   const jump = (i: number) => <button className="button--plain" onClick={() => setAt(i)}>{clock(frames[i].time_s)}</button>;
   return <>
     <div className="l-split">
-      <div className="l-stack"><FrameView frame={f} src={api.imageUrl(a.id, f.seq)} />
+      <div className="l-stack"><FrameView frame={f} src={pictureOf(a, f)} />
       <Readings>
         <QuantityReading label="Bend radius, best estimate" q={f.curve_radius} note={f.curve_radius.note || `From ${f.path_source}`} />
         <Reading label="Bend radius, conservative" value={f.curve_radius.lower === null ? MISSING : `${num(f.curve_radius.lower)} m`}

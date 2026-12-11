@@ -32,7 +32,7 @@ export function About() {
         <li>The camera's height and horizon turn image rows into distance on a flat road. The distance ends where the vehicle's corridor first leaves visible road, meets an object, or reaches the limit set by fog or headlights.</li>
         <li>A margin learned from recordings with laser-measured distances shortens that figure. The margin acts as a small camera tilt, so a far estimate loses much more than a near one.</li>
         <li>The stopping-distance formula used by the Indian Roads Congress (IRC 66 and IRC 73) is solved for speed using the shortened distance. Bends add a second limit, and the lower one is used.</li>
-        <li>Advice drops at once when the view closes and rises slowly when it opens. If perception is unreliable, the last clear distance is used up as the vehicle moves.</li>
+        <li>Advice drops at once when the view closes and rises slowly when it opens. If perception is unreliable, the last clear distance is used up as the vehicle moves, for three seconds at most. After that no speed is given.</li>
       </ol>
       <p>With reaction time t, friction μ, gradient G and speed v, stopping distance is v × t + v² / (2 × g × (μ + G)).</p>
     </Part>
@@ -54,8 +54,8 @@ export function About() {
     </Part>
 
     <Part title="Your data">
-      <p>Video is processed on the machine running the backend. No footage and no usage data is sent to another service. Page-view counts are kept in your own browser, and only if you accept them. Models are downloaded once, then used offline.</p>
-      <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results and the analysed frames stay in a local database and folder until the analysis is deleted on the Reports page. Live camera frames are analysed in memory and are not stored unless you switch recording on.</p>
+      <p>Video is processed on the machine running the backend. No footage, position or usage data is sent to another service. Session names, readings, events and settings are saved in the Turso cloud database that the server owner configured. Page-view counts are kept in your own browser, and only if you accept them. Models are downloaded once, then used offline.</p>
+      <p>Uploaded videos are deleted after 24 hours unless the server owner changes that period. Results stay in the database, and analysed pictures in a folder on the server, until the session is deleted on the Reports page. Live camera frames are analysed in memory. A live session leaves a summary, its events and a reading every five seconds, which can be switched off in Settings, and pictures only when recording is on.</p>
       <p>Dashcam footage can show faces and number plates. SIGHTLINE does not read or blur them, so check before sharing a report.</p>
     </Part>
 

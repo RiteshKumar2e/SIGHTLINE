@@ -3,7 +3,7 @@ import path from 'node:path'
 import type { RequestHandler } from 'express'
 import multer from 'multer'
 import { z } from 'zod'
-import { now } from '../database/store.js'
+import { DatabaseError, now } from '../database/store.js'
 import { parse } from '../middleware/validate.js'
 import type { Context } from '../services/context.js'
 import { newId } from '../services/jobs.js'
@@ -13,15 +13,19 @@ import { HttpError } from '../utils/errors.js'
 
 const MB = 1 << 20
 const FrameForm = z.object({ speed_kmh: z.union([z.literal('').transform(() => null), z.coerce.number().min(0).max(200)]).nullable().default(null) })
-const Reading = z.object({ speed_kmh: z.number().min(0).max(300).nullable() })
+const Reading = z.object({ speed_kmh: z.number().min(0).max(300).nullable(), accuracy_m: z.number().min(0).nullable().default(null) })
 
 export function mediaController(ctx: Context): Record<'receive' | 'upload' | 'samples' | 'useSample' | 'receiveFrame' | 'frame' | 'sensor', RequestHandler> {
   const { env, jobs } = ctx
   const register = async (id: string, file: string, name: string, speedLog: string | null, source: string): Promise<object> => {
     const info = await probe(file, env.MAX_VIDEO_SECONDS)
     if (speedLog !== null) new SpeedLog(speedLog) // validates
-    ctx.store.addVideo({ id, name, info, speed_log: speedLog, source, created: now() })
+    await ctx.store.addVideo({ id, name, info, speed_log: speedLog, source, created: now() })
     return { id, name, info, has_speed_log: speedLog !== null, source }
+  }
+  const needsStore: RequestHandler = (_req, _res, next) => {
+    const s = ctx.store.status()
+    next(s.state === 'connected' ? undefined : new DatabaseError(s.message ?? 'The database is still connecting. Try again in a moment.'))
   }
   // the client's file name never reaches the file system
   const storage = multer.diskStorage({
@@ -40,7 +44,7 @@ export function mediaController(ctx: Context): Record<'receive' | 'upload' | 'sa
   return {
     receive: (req, res, next) => {
       if (Number(req.headers['content-length'] ?? 0) > (env.MAX_UPLOAD_MB + 5) * MB) return next(new HttpError(413, `The file is larger than ${env.MAX_UPLOAD_MB} MB.`))
-      video(req, res, next)
+      needsStore(req, res, (e?: unknown) => (e ? next(e) : video(req, res, next))) // before the file is sent, not after
     },
     upload: async (req, res) => {
       const files = req.files as Record<string, Express.Multer.File[]> | undefined
@@ -62,9 +66,10 @@ export function mediaController(ctx: Context): Record<'receive' | 'upload' | 'sa
       }
     },
     samples: async (_req, res) => { res.json(await samplesOf(env)) },
-    useSample: async (req, res) => {
+    useSample: async (req, res, next) => {
       const s = (await samplesOf(env)).find((x) => x.key === req.params['key'])
       if (!s) throw new HttpError(404, 'That sample is not installed. Run "npm run samples" in the backend folder.')
+      if (!ctx.store.connected) return needsStore(req, res, next)
       const id = newId(), file = path.join(jobs.videoFolder, id + path.extname(s.file))
       await mkdir(jobs.videoFolder, { recursive: true })
       await copyFile(path.join(env.SAMPLES_DIR, s.file), file)
@@ -84,6 +89,6 @@ export function mediaController(ctx: Context): Record<'receive' | 'upload' | 'sa
       } finally { ctx.engine.endStream(stream) }
     },
     /** For a GPS logger or an OBD reader. A reading is used for three seconds, then it expires. */
-    sensor: (req, res) => { ctx.sensor.put(parse(Reading, req.body).speed_kmh); res.status(204).end() },
+    sensor: (req, res) => { const r = parse(Reading, req.body); ctx.sensor.put(r.speed_kmh, r.accuracy_m); res.status(204).end() },
   }
 }

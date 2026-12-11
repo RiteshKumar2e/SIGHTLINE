@@ -23,6 +23,7 @@ code { font: 14px var(--mono); overflow-wrap: anywhere; }
 .l-split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: var(--gap-col); align-items: start; }
 .l-halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-col); align-items: start; }
 .l-stack { display: grid; gap: var(--s4); min-width: 0; }
+.l-stack--tight { gap: var(--s3); }
 .l-row { display: flex; gap: var(--s3); align-items: center; flex-wrap: wrap; }
 .l-row--between { justify-content: space-between; margin-bottom: var(--s3); }
 .l-scroll { position: relative; overflow-x: auto; }

@@ -9,14 +9,13 @@ import type { Server, Socket } from 'socket.io'
 import { z } from 'zod'
 import type { Context } from '../services/context.js'
 import type { RoadEvent } from '../services/events.js'
-import type { Recorder } from '../services/jobs.js'
+import { isActive, type ProgressRow } from '../services/jobs.js'
 import { LiveSession, type LiveResult } from '../services/live-session.js'
 import { samplesOf } from '../services/samples.js'
 import type { SystemStatus } from '../services/system.js'
 import { probe, readFrames } from '../services/video.js'
 import { HttpError } from '../utils/errors.js'
 import { log } from '../utils/log.js'
-import { ACTIVE, type ProgressRow } from '../database/store.js'
 import { issuesText } from '../middleware/validate.js'
 
 export type Reply = { ok: true; data?: unknown } | { ok: false; code: string; message: string }
@@ -26,7 +25,7 @@ export interface ClientEvents {
   'live:start': (o: unknown, ack: Ack) => void
   'live:frame': (meta: unknown, jpeg: unknown, ack: () => void) => void
   'live:speed': (o: unknown, ack: Ack) => void
-  'live:sensor': (kmh: unknown) => void
+  'live:sensor': (reading: unknown) => void
   'live:pause': (ack: Ack) => void
   'live:resume': (ack: Ack) => void
   'live:turned': () => void
@@ -54,11 +53,13 @@ const Start = z.object({
   sample: z.string().max(60).default(''),
   max_hz: z.number().min(0.2).max(30).default(10),
   detail: z.enum(['full', 'fast']).default('fast'),
-  record: z.boolean().default(false),
+  record: z.boolean().default(false),                // keep every analysed picture
+  history: z.boolean().default(true),                // keep a summary, events and occasional readings, no pictures
   speed_mode: speedMode.default('none'),
   speed_kmh: z.number().min(0).max(200).nullable().default(null),
 })
 const Speed = z.object({ mode: speedMode, speed_kmh: z.number().min(0).max(200).nullable().default(null) })
+const Sensor = z.object({ kmh: z.number().min(0).max(300).nullable(), accuracy_m: z.number().min(0).nullable().default(null) })
 const Meta = z.object({ seq: z.number().int().min(0), captured_at: z.iso.datetime() })
 
 interface Running { client: string; socket: Client; session: LiveSession; source: 'device' | 'recording'; playback: AbortController | null; ending: Promise<string | null> | null }
@@ -93,7 +94,7 @@ export class LiveHub {
       void r.session.push({ seq: m.data.seq, capturedAt: m.data.captured_at, source: { kind: 'encoded', data: jpeg } }).then(done)
     })
     socket.on('live:speed', (o, ack) => guarded(ack, () => { const s = Speed.parse(o); mine()?.session.setSpeed(s.mode, s.speed_kmh) }))
-    socket.on('live:sensor', (v) => { if (v === null || (typeof v === 'number' && v >= 0 && v <= 300)) mine()?.session.sensor.put(v) })
+    socket.on('live:sensor', (v) => { const r = Sensor.safeParse(v); if (r.success) mine()?.session.sensor.put(r.data.kmh, r.data.accuracy_m) })
     socket.on('live:pause', (ack) => guarded(ack, () => { mine()?.session.pause(true) }))
     socket.on('live:resume', (ack) => guarded(ack, () => { mine()?.session.pause(false) }))
     socket.on('live:turned', () => mine()?.session.restartEstimate())
@@ -115,7 +116,8 @@ export class LiveHub {
       if (sample === undefined) throw new HttpError(404, 'That test recording is not installed.')
       if (sample?.settings) Object.assign(settings, sample.settings)
       const label = sample ? `Test session, ${sample.title}` : 'Live session, device camera'
-      const recorder: Recorder | null = o.record ? await this.ctx.jobs.record(label, settings, o.speed_mode) : null
+      // without a database there is no history; monitoring itself does not need one
+      const recorder = (o.record || o.history) && this.ctx.store.connected ? await this.ctx.jobs.record(label, settings, o.speed_mode, o.record) : null
       const session = new LiveSession(this.ctx.engine, settings, {
         result: (r, picture) => socket.emit('live:result', r, picture),
         events: (e) => { if (e.length) socket.emit('live:events', e) },
@@ -129,7 +131,7 @@ export class LiveHub {
         r.playback = new AbortController()
         void this.play(r, path.join(this.ctx.env.SAMPLES_DIR, sample.file), r.playback.signal)
       }
-      return { recording: o.record, calibrated_camera: settings.camera_calibrated, detail: o.detail }
+      return { recording: o.record && recorder !== null, history: recorder !== null, calibrated_camera: settings.camera_calibrated, detail: o.detail }
     } finally { this.starting = false }
   }
 
@@ -143,7 +145,7 @@ export class LiveHub {
         void r.session.push({ seq: f.index, capturedAt: new Date().toISOString(), source: { kind: 'bgr', data: f.data, width: f.width, height: f.height } })
       }
       if (signal.aborted) return
-      r.socket.emit('live:events', [...r.session.events.closeAll(r.session.now()), r.session.events.system('notice', 'Recording finished', 'The test recording reached its end.')])
+      r.session.report([...r.session.events.closeAll(r.session.now()), r.session.events.system('notice', 'Recording finished', 'The test recording reached its end.')])
       tell('ended', 'The test recording reached its end.')
     } catch (e) {
       if (signal.aborted) return
@@ -156,8 +158,7 @@ export class LiveHub {
   private end(r: Running): Promise<string | null> {
     r.ending ??= (async () => {
       r.playback?.abort()
-      const open = r.session.events.closeAll(r.session.now())
-      if (open.length && r.socket.connected) r.socket.emit('live:events', open)
+      r.session.report(r.session.events.closeAll(r.session.now()))
       try { return await r.session.close() } finally { if (this.running === r) this.running = null }
     })()
     return r.ending
@@ -175,15 +176,16 @@ export function attachProgress(ctx: Context, socket: Client): void {
   socket.on('analysis:watch', (id) => {
     if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id) || watching.has(id) || watching.size >= 8) return
     let timer: NodeJS.Timeout | null = null
-    const send = (): void => {
+    const send = async (): Promise<void> => {
       timer = null
-      const p = ctx.store.progress(id)
+      const p = await ctx.jobs.progress(id).catch(() => undefined)
+      if (p === undefined) return // the database is away: say nothing rather than "gone"
       socket.emit('analysis:update', id, p)
-      if (!p || !ACTIVE.includes(p.status)) drop(id)
+      if (!p || !isActive(p.status)) drop(id)
     }
-    const changed = (which: string): void => { if (which === id) timer ??= setTimeout(send, 200) }
+    const changed = (which: string): void => { if (which === id) timer ??= setTimeout(() => void send(), 200) }
     ctx.jobs.on('change', changed)
     watching.set(id, () => { ctx.jobs.off('change', changed); if (timer) clearTimeout(timer) })
-    send()
+    void send()
   })
 }

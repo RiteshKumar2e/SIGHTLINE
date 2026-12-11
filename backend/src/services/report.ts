@@ -3,19 +3,19 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import PDFDocument from 'pdfkit'
 import { ROOT } from '../config/env.js'
-import type { AnalysisRow, FrameRow } from '../database/store.js'
+import type { AnalysisRow, FrameRow, StoredEvent } from '../database/store.js'
 import { frameFile } from './jobs.js'
 import { loadMargins } from './safety/conformal.js'
 import type { FrameResult } from './types.js'
 
-const COLUMNS = ['seq', 'time_s', 'valid', 'risk', 'speed_kmh', 'speed_provenance', 'recommended_kmh', 'is_fallback', 'point_speed_kmh', 'clear_distance_m', 'clear_distance_lower_m',
+const COLUMNS = ['seq', 'time_s', 'state', 'valid', 'risk', 'speed_kmh', 'speed_provenance', 'recommended_kmh', 'is_fallback', 'point_speed_kmh', 'clear_distance_m', 'clear_distance_lower_m',
   'stopping_distance_m', 'curve_radius_m', 'curve_radius_lower_m', 'limiting', 'confidence', 'light', 'objects', 'reasons']
 
 /** Unknown values are empty cells, never zero. Cells that a spreadsheet would run as a formula are neutralised. */
 export function toCsv(frames: readonly FrameRow[]): string {
   const n = (x: number | null): string => (x === null ? '' : String(Math.round(x * 100) / 100))
   const cell = (s: string): string => { const t = /^[=+@\t]/.test(s) ? `'${s}` : s; return /[",\n]/.test(t) ? `"${t.replaceAll('"', '""')}"` : t }
-  const rows = frames.map(({ seq, result: r }) => [String(seq), String(Math.round(r.time_s * 1000) / 1000), String(r.valid), r.risk, n(r.speed.value), r.speed.provenance, n(r.recommended_speed.value),
+  const rows = frames.map(({ seq, result: r }) => [String(seq), String(Math.round(r.time_s * 1000) / 1000), r.state, String(r.valid), r.risk, n(r.speed.value), r.speed.provenance, n(r.recommended_speed.value),
     String(r.is_fallback), n(r.point_speed.value), n(r.clear_distance.value), n(r.clear_distance.lower), n(r.stopping_distance.value), n(r.curve_radius.value), n(r.curve_radius.lower), r.limiting,
     n(r.confidence.value), r.light, r.objects.map((o) => o.label).join(' '), r.reasons.join(' ')])
   return `${[COLUMNS, ...rows].map((r) => r.map(cell).join(',')).join('\n')}\n`
@@ -25,13 +25,16 @@ const num = (x: number | null | undefined, unit = ''): string => (x === null || 
 const title = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1)
 const date = (iso: string): string => `${iso.slice(0, 16).replace('T', ' ')} UTC`
 
+const STATES: Record<string, string> = { VALID_ESTIMATE: 'Estimate, all checks passed', LOW_CONFIDENCE: 'Estimate with low confidence', INSUFFICIENT_DATA: 'Not enough evidence' }
+
 interface Content {
   intro: string; speed: string; overview: [string, string][]; counts: { heading: string; rows: [string, string][] }[]; assumptions: [string, string][]; limits: string
   worst: { heading: string; text: string; image: string; ratio: number } | null
+  events: [string, string][]; models: [string, string][]
 }
 
 /** The facts of a report, shared by the HTML and PDF versions. */
-function content(a: AnalysisRow, frames: readonly FrameRow[], folder: string): Content {
+function content(a: AnalysisRow, frames: readonly FrameRow[], events: readonly StoredEvent[], folder: string): Content {
   const s = a.summary, q = a.request
   const check = loadMargins(q.settings.alpha, q.settings.domain_inflation).check
   const speed = {
@@ -47,15 +50,17 @@ function content(a: AnalysisRow, frames: readonly FrameRow[], folder: string): C
   return {
     intro: `Analysed ${date(a.created)}. Status: ${a.status}. ${a.error ?? ''}`, speed,
     overview: [
-      ['Frames analysed', String(s?.frames ?? 0)], ['Frames with enough evidence', String(s?.valid_frames ?? 0)], ['Median recommended speed', num(s?.median_recommended_kmh, ' km/h')],
-      ['Lowest recommended speed, fallbacks included', num(s?.min_recommended_kmh, ' km/h')], ['Median credited sight distance', num(s?.median_lower_distance_m, ' m')],
+      ['Frames analysed', String(s?.frames ?? 0)], ['Frames with a speed estimate', String(s?.valid_frames ?? 0)], ['Median recommended speed', num(s?.median_recommended_kmh, ' km/h')],
+      ['Lowest recommended speed', num(s?.min_recommended_kmh, ' km/h')], ['Median credited sight distance', num(s?.median_lower_distance_m, ' m')],
       ['Median processing time per frame', num(s?.median_ms, ' ms')],
     ],
     worst: worst && existsSync(image) ? {
       heading: `Highest-risk frame, ${worst.result.time_s.toFixed(1)} s`, image, ratio: worst.result.overlay.height / worst.result.overlay.width,
       text: `${worst.result.risk_text} Clear distance is estimated at ${num(worst.result.clear_distance.value, ' m')} and credited at ${num(worst.result.clear_distance.lower, ' m')} after the uncertainty margin.`,
     } : null,
-    counts: [{ heading: 'Frames by risk', rows: rows(s?.risk_counts) }, { heading: 'Limiting factor', rows: rows(s?.limiting_counts) }].filter((c) => c.rows.length),
+    counts: [{ heading: 'Frames by result', rows: Object.entries(s?.state_counts ?? {}).map(([k, v]): [string, string] => [STATES[k] ?? k, String(v)]) }, { heading: 'Frames by risk', rows: rows(s?.risk_counts) }, { heading: 'Limiting factor', rows: rows(s?.limiting_counts) }].filter((c) => c.rows.length),
+    events: events.slice(0, 60).map((e) => [`${e.from_s.toFixed(1)} to ${e.to_s.toFixed(1)} s, ${e.severity}: ${e.title}`, e.detail]),
+    models: a.models.map((m) => [m.file, `SHA-256 ${m.sha256.slice(0, 16)}`]),
     assumptions: Object.entries(q.settings).map(([k, v]) => [title(k.replaceAll('_', ' ')), v === null ? 'not set' : String(v)]),
     limits: 'SIGHTLINE is a research prototype. Distances are estimates from one camera and a flat-road model. Friction is an assumption, never a measurement. ' +
       (check ? `The uncertainty margin was set on KITTI recordings from Germany. On recordings it had not seen, it held for ${(check.held * 100).toFixed(0)} % of frames against a target of ${(check.target * 100).toFixed(0)} %, so it must not be relied on. ` : '') +
@@ -96,8 +101,8 @@ function svgChart(p: Plot): string {
 const CHART_NOTE = 'Solid: recommended. Dashed: vehicle speed input. Gaps mean no value.'
 const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
-export function toHtml(a: AnalysisRow, frames: readonly FrameRow[], folder: string): string {
-  const c = content(a, frames, folder)
+export function toHtml(a: AnalysisRow, frames: readonly FrameRow[], events: readonly StoredEvent[], folder: string): string {
+  const c = content(a, frames, events, folder)
   const file = path.join(ROOT, 'brand', 'logo.svg')
   const logo = existsSync(file) ? readFileSync(file, 'utf8') : 'SIGHTLINE'
   const table = (rows: [string, string][]): string => `<table>${rows.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('')}</table>`
@@ -109,14 +114,15 @@ td+td{text-align:right;font-variant-numeric:tabular-nums}svg text{font-size:11px
 ${c.worst ? `<h2>${esc(c.worst.heading)}</h2><img src="data:image/jpeg;base64,${readFileSync(c.worst.image).toString('base64')}" alt="Road frame"><p>${esc(c.worst.text)}</p>` : ''}
 ${frames.length > 1 ? `<h2>Speed over time, km/h</h2>${svgChart(plot(frames.map((f) => f.result)))}<p>${CHART_NOTE}</p>` : ''}
 <div class="cols">${c.counts.map((x) => `<div><h2>${x.heading}</h2>${table(x.rows)}</div>`).join('')}</div>
-<h2>Assumptions used</h2>${table(c.assumptions)}<h2>Limits of this report</h2><p>${esc(c.limits)}</p></html>`
+${c.events.length ? `<h2>Events</h2>${table(c.events)}` : ''}
+<h2>Assumptions used</h2>${table(c.assumptions)}<h2>Models used</h2>${table(c.models)}<h2>Limits of this report</h2><p>${esc(c.limits)}</p></html>`
 }
 
 /** The built-in PDF fonts cover Latin-1 only, so anything else becomes a question mark. */
 const latin = (s: string): string => s.replace(/[^\x20-\x7e\xa0-\xff]/g, '?')
 
-export function toPdf(a: AnalysisRow, frames: readonly FrameRow[], folder: string): Promise<Buffer> {
-  const c = content(a, frames, folder)
+export function toPdf(a: AnalysisRow, frames: readonly FrameRow[], events: readonly StoredEvent[], folder: string): Promise<Buffer> {
+  const c = content(a, frames, events, folder)
   const doc = new PDFDocument({ size: 'A4', margins: { top: 51, bottom: 57, left: 57, right: 57 }, bufferPages: true, info: { Title: latin(`SIGHTLINE report: ${a.name}`), Author: 'SIGHTLINE' } })
   const parts: Buffer[] = []
   const finished = new Promise<Buffer>((ok, fail) => { doc.on('data', (b: Buffer) => parts.push(b)); doc.on('end', () => ok(Buffer.concat(parts))); doc.on('error', fail) })
@@ -171,8 +177,11 @@ export function toPdf(a: AnalysisRow, frames: readonly FrameRow[], folder: strin
     text(CHART_NOTE)
   }
   for (const x of c.counts) { heading(x.heading); table(x.rows) }
+  if (c.events.length) { heading('Events'); table(c.events) }
   heading('Assumptions used')
   table(c.assumptions)
+  heading('Models used')
+  table(c.models)
   heading('Limits of this report')
   text(c.limits)
   const { count } = doc.bufferedPageRange()

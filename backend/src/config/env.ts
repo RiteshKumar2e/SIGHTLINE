@@ -26,15 +26,18 @@ const schema = z.object({
   THREADS: z.coerce.number().int().min(0).max(64).default(0),
   ALLOWED_ORIGINS: z.string().default('http://localhost:5173,http://127.0.0.1:5173').transform((s) => s.split(',').map((o) => o.trim()).filter(Boolean)),
   ACCESS_KEY: z.string().default(''),
+  LOG: z.enum(['text', 'json']).default('text'),
+  TURSO_DATABASE_URL: z.string().default(''),
+  TURSO_AUTH_TOKEN: z.string().default(''),
 })
 
 export type Env = z.infer<typeof schema>
 
-/** Reads SIGHTLINE_* variables. An empty value counts as not set. */
+/** Reads the SIGHTLINE_* variables and the two for Turso. An empty value counts as not set. */
 export function readEnv(source: NodeJS.ProcessEnv = process.env): Env {
   const picked = Object.fromEntries(Object.entries(source)
-    .filter(([k, v]) => k.startsWith('SIGHTLINE_') && v !== undefined && v !== '')
-    .map(([k, v]) => [k.slice('SIGHTLINE_'.length), v]))
+    .filter(([k, v]) => /^(SIGHTLINE|TURSO)_/.test(k) && v !== undefined && v !== '')
+    .map(([k, v]) => [k.replace(/^SIGHTLINE_/, ''), v!.trim()]))
   const r = schema.safeParse(picked)
   if (!r.success) throw new Error(`backend/.env: ${r.error.issues.map((i) => `SIGHTLINE_${i.path.join('.')}: ${i.message}`).join('; ')}`)
   return r.data

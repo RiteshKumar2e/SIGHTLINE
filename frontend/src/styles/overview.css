@@ -3,7 +3,6 @@
 .overview__cell + .overview__cell { border-left: 1px solid var(--line); }
 .overview__cell h2 { font-size: var(--size-small); font-weight: 600; color: var(--ink-2); }
 .overview__cell p { font-size: var(--size-tiny); color: var(--ink-2); }
-.overview__mode { font-size: var(--size-small); font-weight: 600; }
 .overview__head { margin-bottom: 0; }
 .overview__when { white-space: nowrap; }
 @media (max-width: 1080px) {

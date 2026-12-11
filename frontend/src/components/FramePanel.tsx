@@ -11,7 +11,7 @@ export function FramePanel({ frame: f, source }: { frame: Frame; source: SpeedSo
     <div className="l-stack">
       <FrameAdvice frame={f} />
       <Verdict risk={f.risk} text={f.risk_text} />
-      {f.reasons.length > 0 && <Notice warn small>{f.reasons.map((r) => <p key={r}>{r}</p>)}</Notice>}
+      {f.reasons.length > 0 && f.recommended_speed.value !== null && <Notice warn small>{f.reasons.map((r) => <p key={r}>{r}</p>)}</Notice>}
       <SpeedMode source={source} />
       <Readings>
         <QuantityReading label="Vehicle speed" q={f.speed} />

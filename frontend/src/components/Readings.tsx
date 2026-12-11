@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import "../styles/readings.css";
-import type { Frame, Provenance, Quantity } from "../types";
-import { advice, PROVENANCE, qty } from "../utils/format";
+import type { Frame, OutputState, Provenance, Quantity } from "../types";
+import { advice, PROVENANCE, qty, STATE } from "../utils/format";
 
 export function Advice({ value, label, note, fallback }: { value: number | null; label: string; note?: string; fallback?: boolean }) {
   return (
@@ -13,8 +13,19 @@ export function Advice({ value, label, note, fallback }: { value: number | null;
   );
 }
 
-export const FrameAdvice = ({ frame: f }: { frame: Omit<Frame, "seq"> }) =>
-  <Advice value={f.recommended_speed.value} fallback={f.is_fallback} label={f.is_fallback ? "fallback speed" : "recommended maximum"} note={f.guard_note} />;
+/** Says what a result is worth, in words and not by colour alone. */
+export const DataState = ({ state, children }: { state: OutputState; children?: ReactNode }) =>
+  <div className={`data-state data-state--${state === "VALID_ESTIMATE" ? "valid" : state === "LOW_CONFIDENCE" ? "low" : "none"}`}><p className="data-state__name">{STATE[state]}</p>{children}</div>;
+
+/** The advice of one frame with what it is worth. Without enough evidence there is no number at all. */
+export function FrameAdvice({ frame: f, note }: { frame: Omit<Frame, "seq">; note?: string }) {
+  const v = f.recommended_speed.value, why = v === null ? (f.reasons.length ? f.reasons : [f.guard_note]) : f.doubts;
+  return <div className="l-stack l-stack--tight">
+    {v === null ? <p className="advice__missing">No speed advice</p>
+      : <Advice value={v} fallback={f.is_fallback} label={f.is_fallback ? "held from the last clear view" : "recommended maximum"} note={note ?? (f.is_fallback ? "" : f.guard_note)} />}
+    <DataState state={f.state}>{why.filter(Boolean).length > 0 && <p>{why.join(" ")}</p>}{f.missing.length > 0 && <p>Missing input: {f.missing.join(", ")}.</p>}</DataState>
+  </div>;
+}
 
 export const Readings = ({ children }: { children: ReactNode }) => <div className="readings">{children}</div>;
 

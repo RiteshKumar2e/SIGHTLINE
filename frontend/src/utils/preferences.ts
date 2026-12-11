@@ -8,15 +8,17 @@ export interface Preferences {
   targetHz: number;
   detail: "fast" | "full";
   record: boolean;
+  history: boolean;                  // keep a summary, events and occasional readings of live sessions, no pictures
   sound: boolean;
+  volume: number;                    // 0.1 to 1
   popups: boolean;
   alertFrom: "caution" | "warning" | "critical";
   keepAwake: boolean;
 }
 
 export const DEFAULTS: Preferences = {
-  sidebarCollapsed: false, resolution: 480, adaptive: true, targetHz: 5, detail: "fast", record: false,
-  sound: false, popups: true, alertFrom: "warning", keepAwake: true,
+  sidebarCollapsed: false, resolution: 480, adaptive: true, targetHz: 5, detail: "fast", record: false, history: true,
+  sound: false, volume: 0.6, popups: true, alertFrom: "warning", keepAwake: true,
 };
 
 const KEY = "sightline.preferences";

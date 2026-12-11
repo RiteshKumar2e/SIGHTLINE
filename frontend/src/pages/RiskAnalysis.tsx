@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { AnalysisPage } from "../components/AnalysisPage";
 import { Bars } from "../components/Bars";
-import { EpisodeList, levelOf } from "../components/EpisodeList";
+import { EventLog } from "../components/EventLog";
 import { SpeedMode } from "../components/Notice";
 import { RiskMark, Verdict } from "../components/RiskMark";
 import { Timeline } from "../components/Timeline";
 import { FrameView } from "../components/FrameView";
-import { api } from "../services/api";
+import { pictureOf } from "../services/api";
 import "../styles/risk-analysis.css";
-import type { Analysis, Frame, Risk } from "../types";
+import type { Analysis, Frame, Risk, StoredEvent } from "../types";
 import { advice, capital, clock, num, RISK, SEVERITY } from "../utils/format";
 
 const tally = (keys: string[]): [string, number][] => {
@@ -19,12 +19,14 @@ const tally = (keys: string[]): [string, number][] => {
 
 export function RiskAnalysis() {
   return <AnalysisPage base="/risk" title="Risk Analysis" intro="Where the recording needed attention, which constraint set the speed, and how often the evidence was too weak.">
-    {(a, frames, at, setAt) => <Body a={a} frames={frames} at={at} setAt={setAt} />}
+    {(a, frames, at, setAt, events) => <Body a={a} frames={frames} at={at} setAt={setAt} events={events} />}
   </AnalysisPage>;
 }
 
-function Body({ a, frames, at, setAt }: { a: Analysis; frames: Frame[]; at: number; setAt: (i: number) => void }) {
+function Body({ a, frames, at, setAt, events }: { a: Analysis; frames: Frame[]; at: number; setAt: (i: number) => void; events: StoredEvent[] }) {
   const [level, setLevel] = useState("all");
+  // a live session keeps one reading in many, so its counts come from the summary
+  const counts = a.summary?.risk_counts, total = a.summary?.frames ?? frames.length;
   const f = frames[at], valid = frames.filter((x) => x.valid);
   const warnings = tally(frames.flatMap((x) => x.reasons).map((r) => r.replace(/confidence [\d.]+ is/, "confidence is")));
   const steps: [string, number | null, string][] = [
@@ -35,18 +37,18 @@ function Body({ a, frames, at, setAt }: { a: Analysis; frames: Frame[]; at: numb
   ];
   return <>
     <div className="risk-analysis__levels">{(Object.keys(RISK) as Risk[]).map((r) => <div key={r} className="risk-analysis__level">
-      <RiskMark risk={r} /><p><strong className="risk-analysis__count">{frames.filter((x) => x.risk === r).length}</strong> of {frames.length} frames</p><p className="risk-analysis__note">{RISK[r].rule}</p></div>)}</div>
+      <RiskMark risk={r} /><p><strong className="risk-analysis__count">{counts ? counts[r] ?? 0 : frames.filter((x) => x.risk === r).length}</strong> of {total} frames</p><p className="risk-analysis__note">{RISK[r].rule}</p></div>)}</div>
     <section className="l-section">
       <div className="l-row l-row--between"><h2>Risk events</h2>
         <div className="risk-analysis__filter"><label htmlFor="severity" className="u-hidden">Show events</label><select id="severity" value={level} onChange={(e) => setLevel(e.target.value)}>
-          <option value="all">All levels</option>{(["critical", "warning", "caution"] as const).map((s) => <option key={s} value={s}>{SEVERITY[s]}</option>)}<option value="notice">Weak evidence</option></select></div></div>
-      <EpisodeList frames={frames} onSelect={(i) => { setAt(i); document.getElementById("frame")?.scrollIntoView({ block: "start" }); }} keep={(e) => level === "all" || levelOf(e) === level} />
-      {a.request.speed_source === "none" && <p className="risk-analysis__note">No vehicle speed was supplied, so risk could not be assessed. Only frames with weak evidence are listed.</p>}
+          <option value="all">All levels</option>{(["critical", "warning", "caution"] as const).map((s) => <option key={s} value={s}>{SEVERITY[s]}</option>)}<option value="notice">{SEVERITY.notice}</option></select></div></div>
+      <EventLog events={events} frames={frames} onSelect={(i) => { setAt(i); document.getElementById("frame")?.scrollIntoView({ block: "start" }); }} keep={(e) => level === "all" || e.severity === level} />
+      {a.request.speed_source === "none" && <p className="risk-analysis__note">No vehicle speed was supplied, so risk could not be assessed. Events about speed cannot appear.</p>}
     </section>
     <section className="l-section"><h2>Speed and risk over the recording</h2><Timeline frames={frames} at={at} onSelect={setAt} /></section>
     <section className="l-section l-halves" id="frame">
       <div className="l-stack"><h2>Selected frame, {clock(f.time_s)}</h2>
-        <FrameView frame={f} src={api.imageUrl(a.id, f.seq)} />
+        <FrameView frame={f} src={pictureOf(a, f)} />
         <Verdict risk={f.risk} text={f.risk_text} /><SpeedMode source={a.request.speed_source} />
       </div>
       <div className="l-stack"><h2>How the speed was reached</h2>
@@ -60,7 +62,7 @@ function Body({ a, frames, at, setAt }: { a: Analysis; frames: Frame[]; at: numb
       </div>
     </section>
     <section className="l-section l-halves">
-      <div className="l-stack"><h2>Limiting factor, all frames</h2>{valid.length ? <Bars data={tally(valid.map((x) => x.limiting))} /> : <p>No frame had enough evidence.</p>}</div>
+      <div className="l-stack"><h2>Limiting factor, {total === frames.length ? "all frames" : `${frames.length} kept readings`}</h2>{valid.length ? <Bars data={tally(valid.map((x) => x.limiting))} /> : <p>No frame had enough evidence.</p>}</div>
       <div className="l-stack"><h2>Reasons evidence was rejected</h2>{warnings.length ? <Bars data={warnings} /> : <p>No frame was rejected.</p>}</div>
     </section>
   </>;

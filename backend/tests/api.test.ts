@@ -74,7 +74,8 @@ describe('analysis', () => {
     const cell = (k: string): string => csv[1].split(',')[csv[0].split(',').indexOf(k)]
     expect(cell('clear_distance_m')).toBe('')
     expect(cell('speed_kmh')).toBe('')
-    expect(cell('recommended_kmh')).toBe('30')
+    expect(cell('recommended_kmh')).toBe('')
+    expect(cell('state')).toBe('INSUFFICIENT_DATA')
     const html = (await call('GET', `/analyses/${a.id}/report.html`)).body
     expect(html).toContain('research prototype')
     expect(html).toContain('72 % of frames')
@@ -96,7 +97,7 @@ describe('analysis', () => {
     await new Promise((ok) => setTimeout(ok, 600))
     expect((await call('POST', `/analyses/${first}/resume`)).status).toBe(409)
     expect((await call('POST', `/analyses/${first}/pause`)).body.status).toBe('paused')
-    await new Promise((ok) => setTimeout(ok, 300))
+    await new Promise((ok) => setTimeout(ok, 700)) // the rest is written while paused
     const n = (await call('GET', `/analyses/${first}/frames`)).body.length
     await new Promise((ok) => setTimeout(ok, 300))
     expect((await call('GET', `/analyses/${first}/frames`)).body.length).toBe(n)
@@ -128,7 +129,7 @@ describe('analysis', () => {
     const id = (await call('POST', '/analyses', { video_id: (await send(clip)).body.id, rate_hz: 10 })).body.id
     await new Promise((ok) => setTimeout(ok, 500))
     await s.app.close()
-    s = await start(new FakeEyes(), {}, dir)
+    s = await start(new FakeEyes(), {}, dir, s.db)
     expect((await call('GET', `/analyses/${id}`)).body).toMatchObject({ status: 'failed', error: 'The server stopped during processing.' })
   })
 })

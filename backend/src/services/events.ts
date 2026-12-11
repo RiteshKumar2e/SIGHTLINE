@@ -2,20 +2,28 @@
  * Turns per-frame results into events: one entry per situation, not one per frame. A condition must hold for two
  * analysed frames to open an event (one if critical). An open event is updated silently, closes after the condition
  * has been absent for a while, and cannot reopen during its cooldown unless it has become more severe.
+ *
+ * Life of an event: detected in one frame (not reported), confirmed when the rule above is met, active while later
+ * frames agree, resolved when the condition is gone or monitoring stops.
  */
-import type { FrameResult } from './types.js'
+import type { FrameResult, OutputState, SeenObject } from './types.js'
 
 export const LEVELS = ['notice', 'caution', 'warning', 'critical'] as const
 export type Severity = (typeof LEVELS)[number]
 const rank = (s: Severity): number => LEVELS.indexOf(s)
 
 export interface RoadEvent {
-  id: number; key: string; severity: Severity; title: string; detail: string
+  id: number; key: string; severity: Severity; state: 'confirmed' | 'active' | 'resolved'; title: string; detail: string
   confidence: number | null   // the detector's or road network's score, when there is one
   started: string; updated: string; active: boolean; frames: number
+  evidence: Evidence          // what the latest supporting frame showed
 }
 
-interface Finding { severity: Severity; title: string; detail: string; confidence: number | null }
+export interface Evidence {
+  frame: number; tracks?: number[]; distance_m?: number | null; speed_kmh?: number | null; limit_kmh?: number | null; data_state: OutputState
+}
+
+interface Finding { severity: Severity; title: string; detail: string; confidence: number | null; evidence: Evidence }
 
 const GROUPS = [
   { key: 'vehicle', labels: ['car', 'truck', 'bus', 'vehicle'], ahead: 'caution' },
@@ -32,15 +40,19 @@ const about = (m: number | null): string => (m === null ? '' : ` About ${m.toFix
 /** What this frame alone supports. */
 export function conditions(r: FrameResult): Map<string, Finding> {
   const out = new Map<string, Finding>()
-  const add = (key: string, severity: Severity, title: string, detail: string, confidence: number | null = null): void => { out.set(key, { severity, title, detail, confidence }) }
+  const add = (key: string, severity: Severity, title: string, detail: string, confidence: number | null = null, more: Partial<Evidence> = {}): void => {
+    out.set(key, { severity, title, detail, confidence, evidence: { frame: r.index, data_state: r.state, ...more } })
+  }
+  const of = (o: SeenObject): Partial<Evidence> => ({ tracks: [o.track.id], distance_m: o.distance_m })
+  const speeds = { speed_kmh: r.speed.value, limit_kmh: r.recommended_speed.value }
   for (const g of GROUPS) {
     const seen = r.objects.filter((o) => (g.labels as readonly string[]).includes(o.label))
     const ahead = seen.find((o) => o.in_path)
     const near = seen.filter((o) => o.near_path).sort((a, b) => (a.distance_m ?? 1e9) - (b.distance_m ?? 1e9))[0]
-    if (ahead) add(g.key, g.ahead, `${name(ahead.label)} in the vehicle path`, `Detected inside the path the vehicle would follow.${about(ahead.distance_m)}`, ahead.score)
+    if (ahead) add(g.key, g.ahead, `${name(ahead.label)} in the vehicle path`, `Detected inside the path the vehicle would follow.${about(ahead.distance_m)}`, ahead.score, of(ahead))
     else if (g.key === 'vehicle') continue
-    else if (near) add(g.key, 'caution', `${name(near.label)} near the road`, `Detected beside the vehicle path and could step into it.${about(near.distance_m)}`, near.score)
-    else if (seen[0] && r.clear_distance.value === null) add(g.key, 'notice', `${name(seen[0].label)} in view`, 'No road was recognised, so the position relative to a road is unknown.', seen[0].score)
+    else if (near) add(g.key, 'caution', `${name(near.label)} near the road`, `Detected beside the vehicle path and could step into it.${about(near.distance_m)}`, near.score, of(near))
+    else if (seen[0] && r.clear_distance.value === null) add(g.key, 'notice', `${name(seen[0].label)} in view`, 'No road was recognised, so the position relative to a road is unknown.', seen[0].score, of(seen[0]))
   }
   const raised = r.cues['raised object in depth map']
   if (raised) add('obstacle', 'caution', 'Possible obstacle on the road', `The depth check sees something standing above the road surface.${about(raised)}`)
@@ -59,8 +71,8 @@ export function conditions(r: FrameResult): Map<string, Finding> {
   const bend = curve !== null && sight !== null && curve < sight && radius !== null && radius < BEND_RADIUS
   if (r.risk === 'high' || r.risk === 'critical') {
     const severity = r.risk === 'critical' ? 'critical' : 'warning'
-    if (bend) add('curvature', severity, 'Too fast for the bend', r.risk_text, score)
-    else add('sight', severity, 'Faster than the visible road supports', r.risk_text, score)
+    if (bend) add('curvature', severity, 'Too fast for the bend', r.risk_text, score, speeds)
+    else add('sight', severity, 'Faster than the visible road supports', r.risk_text, score, { ...speeds, distance_m: r.clear_distance.lower })
   } else if (bend && curve < 50) {
     add('curvature', 'caution', 'Sharp bend', `Radius is estimated at ${radius.toFixed(0)} m. With the margin, the bend supports at most ${curve.toFixed(0)} km/h. ` +
       `The vehicle speed is ${r.speed.value === null ? 'unknown' : 'below that'}.`, score)
@@ -93,8 +105,11 @@ export class EventEngine {
       if (k.event) {
         const e = k.event, worse = rank(f.severity) > rank(e.severity), renamed = f.title !== e.title
         Object.assign(e, { frames: e.frames + 1, updated: new Date().toISOString(), detail: f.detail, confidence: f.confidence, title: f.title })
+        e.evidence = f.evidence
         if (worse) e.severity = f.severity
-        if (worse || renamed) changed.push(e)
+        const settled = e.state === 'confirmed'
+        e.state = 'active'
+        if (worse || renamed || settled) changed.push(e)
       } else if (k.streak >= (f.severity === 'critical' ? 1 : this.confirm) && (t - k.closedAt >= this.cooldownS || rank(f.severity) > k.closedRank)) {
         k.event = this.make(key, f)
         changed.push(k.event)
@@ -105,11 +120,12 @@ export class EventEngine {
 
   private make(key: string, f: Finding): RoadEvent {
     const at = new Date().toISOString()
-    return { id: ++this.count, key, ...f, started: at, updated: at, active: true, frames: 1 }
+    return { id: ++this.count, key, ...f, state: 'confirmed', started: at, updated: at, active: true, frames: 1 }
   }
 
   private shut(k: Track, e: RoadEvent, t: number): RoadEvent {
     e.active = false
+    e.state = 'resolved'
     e.updated = new Date().toISOString()
     Object.assign(k, { event: null, closedAt: t, closedRank: rank(e.severity) })
     return e
@@ -122,6 +138,6 @@ export class EventEngine {
 
   /** A one-off entry about the camera or connection. */
   system(severity: Severity, title: string, detail: string): RoadEvent {
-    return { ...this.make('system', { severity, title, detail, confidence: null }), active: false }
+    return { ...this.make('system', { severity, title, detail, confidence: null, evidence: { frame: -1, data_state: 'INSUFFICIENT_DATA' } }), state: 'resolved', active: false }
   }
 }

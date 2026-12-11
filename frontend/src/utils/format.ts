@@ -1,4 +1,4 @@
-import type { Provenance, Quantity, Risk, Severity, SpeedSource } from "../types";
+import type { Analysis, OutputState, Provenance, Quantity, Risk, Severity, SpeedSource } from "../types";
 
 export const MISSING = "n/a";
 
@@ -52,7 +52,14 @@ export const SPEED_SOURCE: Record<SpeedSource, string> = {
 
 export const SEVERITY: Record<Severity, string> = { notice: "Notice", caution: "Caution", warning: "High risk", critical: "Critical" };
 
-export const ANALYSIS_STATE = { queued: "Waiting", running: "Analysing", done: "Complete", failed: "Failed", cancelled: "Cancelled" } as const;
+export const STATE: Record<OutputState, string> = {
+  VALID_ESTIMATE: "Estimate, checks passed", LOW_CONFIDENCE: "Low confidence", INSUFFICIENT_DATA: "Insufficient data",
+  SENSOR_UNAVAILABLE: "Camera unavailable", PROCESSING_ERROR: "Processing error",
+};
+
+export const isBusy = (a: Analysis) => ["queued", "running", "paused"].includes(a.status);
+
+export const ANALYSIS_STATE = { queued: "Waiting", running: "Analysing", paused: "Paused", done: "Complete", failed: "Failed", cancelled: "Cancelled" } as const;
 
 export const timeOfDay = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hour12: false });
 

@@ -1,4 +1,4 @@
-import type { Analysis, Frame, Model, Risk, SafeSpeedResult, Sample, EngineSettings, SettingsResponse, SystemStatus, Video } from "../types";
+import type { Analysis, Frame, Model, Risk, SafeSpeedResult, Sample, EngineSettings, SettingsResponse, StoredEvent, SystemStatus, Video } from "../types";
 
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
@@ -60,6 +60,7 @@ export const api = {
   analyses: () => call<Analysis[]>("/analyses"),
   analysis: (id: string) => call<Analysis>(`/analyses/${id}`),
   frames: (id: string, after = -1) => call<Frame[]>(`/analyses/${id}/frames?after=${after}`),
+  events: (id: string) => call<StoredEvent[]>(`/analyses/${id}/events`),
   system: () => call<SystemStatus>("/system"),
   pause: (id: string) => call(`/analyses/${id}/pause`, { method: "POST" }),
   resume: (id: string) => call(`/analyses/${id}/resume`, { method: "POST" }),
@@ -71,3 +72,6 @@ export const api = {
   imageUrl: (id: string, seq: number) => `/api/analyses/${id}/frames/${seq}/image`,
   reportUrl: (id: string, fmt: string) => `/api/analyses/${id}/report.${fmt}`,
 };
+
+/** Live sessions keep no pictures unless recording was switched on. */
+export const pictureOf = (a: Analysis, f: Frame) => (a.request.live && !a.request.pictures ? null : api.imageUrl(a.id, f.seq));
