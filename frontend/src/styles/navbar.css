@@ -6,4 +6,3 @@
 .navbar__slash { color: var(--line-strong); }
 .navbar__page { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
 .navbar__end { display: flex; align-items: center; gap: var(--s4); margin-left: auto; }
-.navbar__note { font-size: var(--size-small); color: var(--ink-2); white-space: nowrap; }

@@ -32,7 +32,6 @@ export function Navbar({ onSignOut }: { onSignOut?: () => void }) {
           : <span className="navbar__page" aria-current="page">{here?.label ?? "Not found"}</span>}
       </nav>
       <div className="navbar__end">
-        <p className="navbar__note">Research prototype. Not for use while driving.</p>
         <Status kind={backend.kind}>{backend.text}</Status>
         {onSignOut && <button className="button--quiet" onClick={onSignOut}>Sign out</button>}
       </div>
