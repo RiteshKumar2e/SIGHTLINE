@@ -71,6 +71,15 @@ npm start                                       # http://localhost:8000
 Open **Live Monitoring**, choose **Recorded test footage** and press Start. This works without a camera and without a
 database. With Turso connected, **Video Inspection** analyses a sample or your own MP4, and **Reports** exports it.
 
+`npm run setup` installs a mountain clip and a night clip. The demonstration also uses a KITTI clip, which is not
+redistributed here because of its non-commercial licence. With Python and ffmpeg you can add it yourself:
+
+```powershell
+pip install -r experiments/requirements.txt
+python experiments/tools/fetch_kitti_subset.py --demo
+python experiments/tools/make_kitti_sample.py
+```
+
 ## Use a phone as the camera
 
 Phones allow the camera only over HTTPS, so this command makes a certificate for your network and prints an address and
@@ -83,6 +92,19 @@ npm run start:phone                             # https://<laptop address>:8443
 Open the address on the phone, accept the certificate warning, and sign in. Both devices need the same Wi-Fi, and
 Windows may ask to allow Node.js through the firewall. Fix the phone level behind the windscreen, set the lens height
 in Settings, and let a passenger operate it.
+
+## Android app
+
+`mobile-app/` holds a separate Android app that runs the same method on the phone, without a laptop and without internet
+permission. It stores no pictures. It was tested in the emulator, not yet on a real phone. Building needs JDK 17 and the
+Android SDK:
+
+```powershell
+cd mobile-app
+.\gradlew.bat :app:assembleRelease              # app/build/outputs/apk/release/app-release.apk
+```
+
+Installation, limits and tests are in [mobile-app/README.md](mobile-app/README.md).
 
 ## Develop and test
 
