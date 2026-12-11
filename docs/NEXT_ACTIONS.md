@@ -1,7 +1,6 @@
 # Next actions
 
-1. **Connect Turso.** `npm install` in `backend` and `frontend`, create the database, fill `backend/.env`, start, then
-   run one sample analysis and read it again after a restart.
+1. **Find people reliably.** The detectors miss most people and cyclists. Compare other networks on new recordings.
 2. **Try a real phone** with `npm run start:phone`: certificate, camera, satellite speed, screen staying on, heat.
 3. **Measure on an Indian road.** Standing vehicle, laser rangefinder, 10 positions are enough for a first impression.
 4. **Find out why the mountain clip shows no road.** Likely a gap in the training data of YOLOP. Try another road

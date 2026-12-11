@@ -47,6 +47,41 @@ recordings.
 It finds far more unsafe speeds than a fixed limit, and also flags more than half of the safe ones. A warning system
 with this share of false alarms would be switched off.
 
+## Objects
+
+Both detectors against the KITTI object labels, 480 frames from 21 recordings, threshold 0.35. The rules were fixed before
+the run and are written in `experiments/detection.py`. Objects count from 25 px height, up to 50 m, not cut off.
+
+| Group | Labels | Found, full | Found, fast (live) | Precision, full and fast |
+|---|---|---|---|---|
+| Vehicles | 776 | 80.0 % | 64.7 % | 80.3 % and 75.8 % |
+| People on foot | 27 | 29.6 % | 22.2 % | 17.8 % and 15.0 % |
+| Cyclists | 42 | 38.1 % | 31.0 % | Not counted |
+
+Within 20 m the full detector found 96.9 % of vehicles, 5 of 11 people and 15 of 20 cyclists. Beyond 20 m it found 1 of 22
+cyclists. There are few labelled people, KITTI leaves some objects unlabelled, and the labels are outlines of 3D boxes,
+so precision and the share of people found may be too low. How much was not examined. The result is still
+far from what a warning about people would need.
+
+## Road area and weather
+
+Road area on 120 labelled KITTI images. Weather is **synthetic**, on 40 of them. "Advice raised" is the share of accepted
+frames in which the advice was more than 2 km/h higher than in the clean picture.
+
+| Picture | Overlap (IoU) | Road found | Rejected | Advice raised |
+|---|---|---|---|---|
+| Clean | 0.742 | 78.2 % | 0 % | 0 % |
+| Fog, 200 m | 0.543 | 57.2 % | 30.0 % | 14.3 % |
+| Fog, 100 m | 0.499 | 50.9 % | 47.5 % | 28.6 % |
+| Fog, 50 m | 0.437 | 44.7 % | 40.0 % | 20.8 % |
+| Night | 0.637 | 66.5 % | 72.5 % | 18.2 % |
+| Rain | 0.515 | 53.2 % | 12.5 % | 17.1 % |
+| Strong blur | 0.234 | 24.4 % | 95.0 % | 0 % |
+
+**Worse weather sometimes raised the advice**, where an obstacle or road edge was lost and the picture was still accepted.
+The fog range was found in 32 to 70 % of fog frames, with a median error of 18 to 37 %. The run used the Python version
+with the full networks.
+
 ## Parts
 
 | Configuration | Held | No estimate, of 220 |
@@ -77,6 +112,10 @@ pip install -r experiments/requirements.txt
 python experiments/tools/fetch_kitti_subset.py            # add --confirm for the confirmation recordings
 python experiments/run_perception.py
 python experiments/evaluate.py                            # writes experiments/results/kitti.json
+python experiments/tools/fetch_kitti_labels.py
+python experiments/detection.py                           # objects
+python experiments/tools/fetch_kitti_road.py
+python experiments/conditions.py                          # road area and weather
 ```
 
 The published numbers are in `experiments/results/confirmation_2026-12-10.json`. **Do not tune anything on the

@@ -3,11 +3,11 @@
 | Check | Result | Evidence |
 |---|---|---|
 | Build and types | PASS | `npm run build` |
-| Automated tests | PASS | 106 of 106 |
+| Automated tests | PASS | 111 of 111 |
 | Inference on the processor | PASS | Real networks in tests and browser |
 | Live monitoring on a laptop | PASS | 8 minutes, 1355 frames |
 | Live monitoring on a real phone | NOT TESTED | Emulated only |
-| History in Turso | BLOCKED | No credentials, package not installed |
+| History in Turso | PASS | Analysed, restarted, read again, exported, deleted |
 | Behaviour without a database | PASS | Browser check |
 | Interface sizes and keyboard | PASS | TEST_RESULTS.md |
 | Screen reader | NOT TESTED | |

@@ -14,7 +14,7 @@ IMPLEMENTED means that the code exists. VERIFIED means that it was also run and 
 | Events, sound, cooldown | VERIFIED |
 | Satellite speed | VERIFIED with simulated positions |
 | Video analysis and reports in four formats | VERIFIED with the test database |
-| Turso client, migrations, waiting writer | BLOCKED. Implemented, checked only with the test database |
+| Turso client, migrations, waiting writer | VERIFIED against Turso. Outage only with the test database |
 | Speed from the vehicle (API) | IMPLEMENTED, no hardware adapter |
-| Lucide icons | BLOCKED. Package cannot be installed here, own icons in use |
+| Lucide icons | NOT STARTED. Own icons in use |
 | Training on Indian roads | NOT STARTED |

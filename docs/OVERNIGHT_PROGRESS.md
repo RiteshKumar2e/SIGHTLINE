@@ -6,15 +6,15 @@
    analysis and reports need a database.
 3. **Tested:** [TEST_RESULTS.md](TEST_RESULTS.md).
 4. **Build:** passes.
-5. **Tests:** 106 of 106. The accuracy target failed: 71.9 % instead of 90 %.
+5. **Tests:** 111 of 111. The accuracy target failed: 71.9 % instead of 90 %.
 6. **Files:** backend `database`, `services`, `middleware`, `websocket`. Frontend live page, overview, settings, reports,
    event list. New `docs`, `research`, `submission`, README, licence (MIT). Removed: `docs/PLAN.md` and the old event
    calculation in the browser.
 7. **Interface:** neutral paper look kept. Details below the picture on the live page, cookie notice no longer covers
    the Start button on phones. All pages checked in 11 sizes.
 8. **Camera and inference:** real networks on the processor, 2 to 3 frames a second. No real phone tried.
-9. **Turso:** BLOCKED. Code is finished and checked with a stand-in, never against Turso.
-10. **Blockers:** Turso address and token, `npm install`, Lucide package, real phone, Indian reference data.
+9. **Turso:** connected and checked: analysis, restart, reports, deletion.
+10. **Blockers:** real phone, Indian reference data.
 11. **Commands:**
 
     ```powershell

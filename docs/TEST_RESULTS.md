@@ -7,13 +7,16 @@ another date is given.
 
 | Command | Result |
 |---|---|
-| `npm test` | Types clean, backend 55 of 55, interface 51 of 51 |
+| `npm test` | Types clean, backend 60 of 60, interface 51 of 51 |
 | `npm run build` | Passed. Interface 456 kB of script, 142 kB compressed |
 | `npm run dev` | Both servers started, page and API answered, without Turso values |
 | `npm audit`, production packages | Backend 0. Frontend 3 high through `ws`, not part of the browser bundle |
 
-The tests use an in-memory database with the same SQL. **Nothing was tested against Turso**, because
-`backend/.env` has no address or token and the package is not installed yet.
+The tests use an in-memory database with the same SQL.
+
+**Turso, the real database:** tables created, sample analysed (8 frames, 2 events), server restarted, the same session read
+again, reports in all four formats, session deleted. All passed. A query took about 100 ms. Lost connections were tested
+with the stand-in only.
 
 ## Browser
 
@@ -54,4 +57,4 @@ after a restart 2.9 s (both earlier version).
 
 ## Not tested
 
-Turso, a real phone, Firefox, Safari, a moving vehicle, screen readers, more than ten minutes without a break.
+An outage of the real Turso, a real phone, Firefox, Safari, a moving vehicle, screen readers, more than ten minutes without a break.

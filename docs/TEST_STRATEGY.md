@@ -21,4 +21,4 @@
 
 ## Gaps
 
-Real phones, Firefox, Safari, screen readers with a person, Turso, hours of endurance, a moving vehicle.
+Real phones, Firefox, Safari, screen readers with a person, an outage of the real Turso, hours of endurance, a moving vehicle.

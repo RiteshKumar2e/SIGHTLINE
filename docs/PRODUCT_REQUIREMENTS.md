@@ -25,7 +25,7 @@ report still has to be checked before these numbers are quoted in a submission.
 | R4 | Delay from capture to result under 1 s (median) | VERIFIED. P95 is above 1 s |
 | R5 | Bound holds for 90 % of unseen frames | **FAILED**, 71.9 % |
 | R6 | Works on Indian rural roads | NOT TESTED with reference data |
-| R7 | History and reports | IMPLEMENTED, Turso itself BLOCKED until credentials exist |
+| R7 | History and reports | VERIFIED |
 | R8 | Private by default | VERIFIED |
 | R9 | Usable from 360 to 1920 pixels | VERIFIED |
 

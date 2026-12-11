@@ -8,7 +8,8 @@ Ordered by how much they matter for safety.
    roads. Two Indian samples were only looked at:
    - Mountain road in Uttarakhand: no usable road in 16 of 16 frames, so no advice at all.
    - Fog at night: advice in all 16 frames, always marked as low confidence.
-3. **It misses obstacles.** 8 of 19 obstacles within 40 m were recognised. The detector knows only everyday object
+3. **It misses obstacles, and people most of all.** 8 of 19 obstacles within 40 m were recognised. In a separate test the
+   full detector found 8 of 27 people and 16 of 42 cyclists, the fast one 6 and 13. The detector knows only everyday object
    classes. Potholes, speed breakers, debris, carts and autorickshaws are not among them.
 4. **Sharp bends look too gentle.** Below 300 m radius the estimate was at 31 % of the true curvature (median).
 5. **Flat ground is assumed.** Crests, dips and changing gradients produce wrong distances without a warning.
@@ -23,9 +24,11 @@ Ordered by how much they matter for safety.
     development laptop. At 60 km/h a vehicle covers 33 m in two seconds. This delay is not part of the reaction time.
 11. **Not predictive.** It does not expect a person to step onto the road, or a vehicle to brake.
 
+12. **Bad weather can raise the advice.** In synthetic fog, night and rain this happened in 14 to 29 % of accepted frames.
+
 ## Not tested
 
-Real phones, Firefox, Safari, a moving vehicle, heat, vibration, and Turso itself until its address and token are set.
+Real phones, Firefox, Safari, a moving vehicle, heat, vibration.
 
 ## Data
 

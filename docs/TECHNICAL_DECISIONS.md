@@ -9,7 +9,7 @@
 | JPEG over Socket.IO, not WebRTC | Simple, and each result belongs to one exact frame | More bandwidth |
 | Turso through its HTTP client | Requested as the only database. No native module at run time | Needs internet for history |
 | No local copy of the database | Two sources of truth would drift apart | Unsaved results are lost when the server stops during an outage |
-| `better-sqlite3` only in tests | Same SQL without network or account | Differences to Turso stay untested until credentials exist |
+| `better-sqlite3` only in tests | Same SQL without network or account | Small differences to Turso are possible |
 | Own icons in one file | Package could not be installed here | Lucide was asked for. See NEXT_ACTIONS.md |
 | One stylesheet per page, no UI library | Requested, small download | More own code |
 | Margin chosen before the last test stays | The test remains meaningful | The product ships with a margin known to fail |
