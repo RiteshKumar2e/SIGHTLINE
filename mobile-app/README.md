@@ -10,7 +10,8 @@ This folder is complete in itself. It needs nothing from the rest of the reposit
 
 ## Install
 
-You need a phone with Android 8.0 or newer.
+You need a phone with Android 8.0 or newer and a 64-bit ARM processor. Nearly all phones of recent years have one. The file is about
+41 MB, of which the two networks are 26 MB and the library that runs them 13 MB.
 
 1. Copy `apk/SIGHTLINE-0.1.0.apk` to the phone, or connect the phone with USB debugging and run
    `adb install -r apk/SIGHTLINE-0.1.0.apk`. The folder `apk` is not under version control; a new build appears as
@@ -35,8 +36,8 @@ You need a JDK 17 or newer and the Android SDK with platform 36. Put the SDK pat
 ./gradlew :app:connectedDebugAndroidTest   tests on a connected phone or emulator, removes the app afterwards
 ```
 
-On Windows, use `gradlew.bat`. The first build downloads Gradle and the libraries. A file for arm64 phones alone would be smaller:
-remove the other entries from `abiFilters` in `app/build.gradle.kts`.
+On Windows, use `gradlew.bat`. The first build downloads Gradle and the libraries. The release file holds code for
+64-bit ARM phones only and has unused code removed. To try it in an x86_64 emulator, add `-Pemulator`; that file is not for phones.
 
 To publish the app you need your own signing key. Keep it outside this folder and set it in `signingConfigs` through environment
 variables. `.gitignore` already refuses key files.

@@ -1,7 +1,8 @@
 # Privacy
 
-**Nothing leaves the phone.** The app has no internet permission, so Android itself prevents it from sending anything. It contains no
-analytics, advertising or crash reporting.
+**Nothing leaves the phone.** The app has no internet permission, so Android itself prevents it from sending anything. It has no
+analytics, advertising or crash reporting of its own. ONNX Runtime, the library that runs the networks, brings code for usage statistics.
+Its start is removed from this app and the statistics are switched off as well.
 
 | What | Kept? |
 | --- | --- |

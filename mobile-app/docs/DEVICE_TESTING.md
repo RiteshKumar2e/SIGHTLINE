@@ -14,6 +14,7 @@ road through a real phone lens, heat, battery use and speed on a real phone are 
 | Every screen opens; monitoring, turning, pause in the background, resume, saving: 2 tests | Emulator | Pass |
 | A real road picture in the camera's format, through the running monitor to the number and the critical warning on the screen, and the number disappearing when pictures stop: 1 test | Emulator | Pass |
 | Release file: first start, both permission questions, monitoring with GPS, stop, session, PDF, CSV, portrait and landscape | Emulator, by hand | Works |
+| The same again after unused code was removed from the release file, built with `-Pemulator` (same program code, other processor library), all screens, settings kept after a restart | Emulator, by hand | Works |
 | Narrow screen of 320 dp with text at 130 % | Emulator, by hand | Usable. The cut tab names found there were fixed afterwards and not looked at again at that size |
 
 The emulator was a Pixel-like phone with Android 16 on an x86_64 computer, 3 cores, 2 GB memory, with a drawn house as its camera picture.

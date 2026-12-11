@@ -60,7 +60,7 @@ class Network private constructor(val spec: ModelSpec, private val env: OrtEnvir
         fun load(spec: ModelSpec, data: ByteBuffer, threads: Int = defaultThreads()): Network {
             verify(spec, data)
             try {
-                val env = OrtEnvironment.getEnvironment()
+                val env = OrtEnvironment.getEnvironment().apply { setTelemetry(false) }
                 val session = OrtSession.SessionOptions().use { o ->
                     o.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
                     o.setIntraOpNumThreads(threads)
