@@ -1,0 +1,18 @@
+# Build output and machine-specific files
+.gradle/
+.kotlin/
+build/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+captures/
+
+# Local only: emulator images, reference pictures for the parity test, tool dependencies
+.local/
+
+# The parent project ignores folders with these names. Here they hold source code and the networks of the app.
+!data/
+!models/
+!*.onnx

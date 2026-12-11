@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rail">#0D2F29</color>
+    <color name="paper">#F5F4EF</color>
+    <style name="Theme.Sightline" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/paper</item>
+        <item name="android:colorPrimary">@color/rail</item>
+    </style>
+</resources>
