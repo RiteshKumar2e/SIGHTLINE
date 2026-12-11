@@ -10,8 +10,9 @@ import { Icon } from "../components/Icon";
 import { NewAnalysis } from "../components/NewAnalysis";
 import { Notice } from "../components/Notice";
 import { PageHeader } from "../components/PageHeader";
+import { Panel } from "../components/Panel";
 import { Reading, Readings } from "../components/Readings";
-import { Empty, Loading, Status } from "../components/Status";
+import { Empty, Loading, Status, Tabs } from "../components/Status";
 import { Timeline } from "../components/Timeline";
 import { useAnalysis } from "../hooks/useAnalysis";
 import { api, pictureOf } from "../services/api";
@@ -19,6 +20,8 @@ import "../styles/video-inspection.css";
 import type { Analysis, Frame, StoredEvent } from "../types";
 import { clearCurrentId, currentId, setCurrentId } from "../utils/current";
 import { ANALYSIS_STATE, capital, clock, isBusy, num, when } from "../utils/format";
+
+const TABS = [["events", "Events"], ["distance", "Stopping distance"], ["objects", "Objects"], ["frame", "Frame details"]] as const;
 
 export function VideoInspection() {
   const { id } = useParams(), go = useNavigate();
@@ -45,7 +48,7 @@ function Session({ id }: { id: string }) {
     </PageHeader>
     {error && <Notice bad title="The analysis could not be loaded"><p>{error} <Link to="/reports">See all sessions</Link></p></Notice>}
     {!a && !error && <Loading>Loading the analysis</Loading>}
-    {a && <div className="video-inspection__progress l-panel">
+    {a && <div className="video-inspection__progress">
       <Status kind={busy ? (a.status === "running" ? "good" : "wait") : a.status === "failed" ? "bad" : "off"}>{ANALYSIS_STATE[a.status]}</Status>
       {busy ? <><progress max={1} value={a.progress} aria-label="Progress" /><span className="u-num">{num(a.progress * 100)} %</span>
         <span className="video-inspection__buttons">
@@ -64,7 +67,7 @@ function Session({ id }: { id: string }) {
 
 function Inspector({ a, frames, events, at, setAt, busy, follow, onFollow }:
   { a: Analysis; frames: Frame[]; events: StoredEvent[]; at: number; setAt: (i: number) => void; busy: boolean; follow: boolean; onFollow: () => void }) {
-  const f = frames[at], [play, setPlay] = useState(false);
+  const f = frames[at], [play, setPlay] = useState(false), [tab, setTab] = useState<(typeof TABS)[number][0]>("events");
   const pos = useRef({ at, setAt });
   pos.current = { at, setAt };
   useEffect(() => {
@@ -80,7 +83,8 @@ function Inspector({ a, frames, events, at, setAt, busy, follow, onFollow }:
   const worst = a.summary?.worst_seq;
   const toggle = () => { if (!play && at === frames.length - 1) setAt(0); setPlay(!play); };
   return <>
-    <section className="l-split video-inspection__body">
+    <div className="video-inspection__body">
+      <div className="video-inspection__view">
       <FrameView frame={f} src={pictureOf(a, f)}>
         <div className="frame-view__bar">
           <button onClick={toggle}><Icon name={play ? "pause" : "play"} size={16} />{play ? "Pause" : "Play"}</button>
@@ -91,26 +95,28 @@ function Inspector({ a, frames, events, at, setAt, busy, follow, onFollow }:
           {busy && !follow && <button onClick={onFollow}>Follow newest</button>}
         </div>
       </FrameView>
-      <FramePanel frame={f} source={a.request.speed_source} />
+      <Panel title="Speed and risk over the recording" action={worst != null && <button className="button--plain" onClick={() => setAt(Math.max(frames.findIndex((x) => x.seq === worst), 0))}>Go to highest-risk frame</button>}>
+        <Timeline frames={frames} at={at} onSelect={setAt} /></Panel>
+      </div>
+      <Panel title="Assessment" note={`Frame at ${clock(f.time_s)}`}><FramePanel frame={f} source={a.request.speed_source} /></Panel>
+    </div>
+    <section className="video-inspection__more" aria-label="More about this recording">
+      <Tabs id="inspect" label="More about this recording" tabs={TABS} at={tab} onChange={setTab} />
+      <div id="inspect-panel" role="tabpanel" aria-labelledby={`inspect-${tab}`} className="video-inspection__tab">
+        {tab === "events" && <EventLog events={events} frames={frames} onSelect={setAt} />}
+        {tab === "distance" && <><h2>Stopping distance against the road ahead, {clock(f.time_s)}</h2><DistanceRuler stop={f.stopping_distance.value} react={react} credited={f.valid ? f.clear_distance.lower : null}
+          estimate={f.clear_distance.value} margin={Number(a.request.settings.standstill_margin_m)} /></>}
+        {tab === "objects" && <div className="l-scroll"><table><thead><tr><th>Object</th><th className="u-num">Track</th><th>Position</th><th className="u-num">Distance, estimated</th><th className="u-num">Score</th></tr></thead><tbody>
+          {f.objects.map((o, i) => <tr key={i}><td>{capital(o.label)}</td><td className="u-num">{o.track.id}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
+            <td className="u-num">{o.distance_m == null ? "n/a" : `${num(o.distance_m)} m`}</td><td className="u-num">{num(o.score, 2)}</td></tr>)}
+          {!f.objects.length && <tr><td colSpan={5}>No objects were detected in this frame. Objects can be missed.</td></tr>}</tbody></table></div>}
+        {tab === "frame" && <div className="video-inspection__facts"><Readings>
+          <Reading label="Light" kind="estimated" value={`${capital(f.light)}${f.haze ? ", low contrast" : ""}`} from="Judged from the image unless declared in Settings. Rain and wet surfaces are not detected." />
+          <Reading label="Horizon" value={`row ${num(f.horizon_row)}`} from={`Source: ${f.horizon_source}`} />
+          <Reading label="Path" value={f.path_source} />
+          <Reading label="Processing time" kind="measured" value={`${num(f.timings_ms.total)} ms`} />
+        </Readings></div>}
+      </div>
     </section>
-    <section className="l-section">
-      <div className="l-row l-row--between"><h2>Speed and risk over the recording</h2>{worst != null && <button onClick={() => setAt(Math.max(frames.findIndex((x) => x.seq === worst), 0))}>Go to highest-risk frame</button>}</div>
-      <Timeline frames={frames} at={at} onSelect={setAt} /></section>
-    <section className="l-section"><h2>Events</h2><EventLog events={events} frames={frames} onSelect={setAt} /></section>
-    <section className="l-section"><h2>Stopping distance against the road ahead</h2>
-      <DistanceRuler stop={f.stopping_distance.value} react={react} credited={f.valid ? f.clear_distance.lower : null}
-        estimate={f.clear_distance.value} margin={Number(a.request.settings.standstill_margin_m)} /></section>
-    <section className="l-section"><h2>Frame details</h2><div className="l-halves">
-      <Readings>
-        <Reading label="Light" kind="estimated" value={`${capital(f.light)}${f.haze ? ", low contrast" : ""}`} from="Judged from the image unless declared in Settings. Rain and wet surfaces are not detected." />
-        <Reading label="Horizon" value={`row ${num(f.horizon_row)}`} from={`Source: ${f.horizon_source}`} />
-        <Reading label="Path" value={f.path_source} />
-        <Reading label="Processing time" kind="measured" value={`${num(f.timings_ms.total)} ms`} />
-      </Readings>
-      <div className="l-scroll"><table><thead><tr><th>Object</th><th className="u-num">Track</th><th>Position</th><th className="u-num">Distance</th><th className="u-num">Score</th></tr></thead><tbody>
-        {f.objects.map((o, i) => <tr key={i}><td>{capital(o.label)}</td><td className="u-num">{o.track.id}</td><td>{o.in_path ? "In the vehicle path" : o.near_path ? "Beside the path" : "Elsewhere"}</td>
-          <td className="u-num">{o.distance_m == null ? "n/a" : `${num(o.distance_m)} m`}</td><td className="u-num">{num(o.score, 2)}</td></tr>)}
-        {!f.objects.length && <tr><td colSpan={5}>No objects detected.</td></tr>}</tbody></table></div>
-    </div></section>
   </>;
 }

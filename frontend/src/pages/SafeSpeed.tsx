@@ -3,15 +3,16 @@ import { DistanceRuler } from "../components/DistanceRuler";
 import { Notice, SpeedMode } from "../components/Notice";
 import { NumberField } from "../components/NumberField";
 import { PageHeader } from "../components/PageHeader";
-import { Advice, Reading, Readings } from "../components/Readings";
+import { Panel } from "../components/Panel";
+import { Advice, Reading, Readings, Source } from "../components/Readings";
 import { Verdict } from "../components/RiskMark";
 import { Loading } from "../components/Status";
 import { StoppingCurve } from "../components/StoppingCurve";
 import { useLoad } from "../hooks/useLoad";
 import { api, type CalcBody } from "../services/api";
 import "../styles/safe-speed.css";
-import type { Risk, SafeSpeedResult } from "../types";
-import { advice, fieldOk, num, parseNumber } from "../utils/format";
+import type { Provenance, Risk, SafeSpeedResult } from "../types";
+import { advice, fieldOk, MISSING, num, parseNumber } from "../utils/format";
 
 const START = { speed: "60", distance: "60", radius: "", reaction: "2.5", grade: "0", mu: "0.35" };
 
@@ -53,14 +54,43 @@ export function SafeSpeed() {
 
   const stand = Number(cfg.data?.settings.standstill_margin_m ?? 5), c = out?.calc, kmh = parseNumber(v.speed);
   const reset = () => { setV({ ...START, reaction: String(cfg.data?.settings.reaction_time_s ?? START.reaction) }); setFriction("irc66"); setMargin(true); };
+  const bend = parseNumber(v.radius), scenario = cfg.data?.friction.find((x) => x.key === friction);
+  const unknown = [
+    kmh === null && ["Vehicle speed", "Risk is not assessed and no stopping distance is shown."],
+    bend === null && ["Bend radius", margin ? "The road is taken as straight, with an allowance for a bend the camera may have missed." : "The road is taken as straight."],
+    ["Friction under the tyres", "No camera can measure it. The value is a scenario."],
+    margin && !check && ["Check of the margin", "It has not been tested on recordings it had not seen."],
+  ].filter((x): x is string[] => !!x);
+  const basis: [string, string, Provenance, string][] = [
+    ["Clear road ahead", `${v.distance} m`, "simulated", margin && c ? `${num(c.credited_distance_m)} m credited after the uncertainty margin` : "Taken as exact"],
+    ["Bend radius", bend === null ? "None entered" : `${v.radius} m`, bend === null ? "unavailable" : "simulated", margin ? "Tightened by the uncertainty margin" : "Taken as exact"],
+    ["Vehicle speed", kmh === null ? "None entered" : `${v.speed} km/h`, kmh === null ? "unavailable" : "simulated", "Used for the risk check only"],
+    ["Reaction time", `${v.reaction} s`, "assumed", "Distance covered before the brakes act"],
+    ["Friction coefficient", c ? num(c.friction.value, 2) : MISSING, friction === "custom" ? "simulated" : "assumed", c?.friction.source ?? ""],
+    ["Gradient", `${v.grade} %`, "simulated", "Only downhill gradients are used"],
+    ["Gap left after stopping", `${num(stand)} m`, "assumed", "From Settings"],
+  ];
   return <>
-    <PageHeader title="Safe Speed" intro="The calculation the camera analysis uses, on numbers you type in. Nothing on this page is measured.">
+    <PageHeader title="Safe Speed" intro="The calculation behind the camera analysis, on numbers you type in. Nothing on this page is measured.">
       <div className="page-header__actions"><button onClick={reset}>Reset inputs</button></div>
     </PageHeader>
-    {(error || cfg.error) && <Notice bad title="The calculation failed"><p>{error || cfg.error}</p></Notice>}
-    <div className="safe-speed__layout">
-      <section className="safe-speed__inputs l-panel"><h2>Inputs</h2>
-        <SpeedMode source="simulated" />
+    {(error || cfg.error) && <div className="safe-speed__error"><Notice bad title="The calculation failed"><p>{error || cfg.error}</p></Notice></div>}
+
+    <section className="safe-speed__result" aria-label="Result" aria-live="polite">
+      {!ok ? <div className="safe-speed__none"><p className="safe-speed__none-title">No result</p><p>Correct the marked input to see a recommendation.</p></div> : out && c ? <>
+        <div className="safe-speed__advice"><Advice value={c.recommended_kmh} label="recommended maximum" note={`Limited by ${c.limiting}. ${advice(c.point_kmh)} km/h if distance and bend were exactly right.`} />
+          <Verdict risk={out.risk} text={out.text} /></div>
+        <div className="safe-speed__road"><h2>Road needed and road available</h2>
+          <DistanceRuler stop={c.stopping_distance_m} react={c.reaction_distance_m} credited={c.credited_distance_m} estimate={parseNumber(v.distance)} margin={stand} /></div>
+        <div className="safe-speed__confidence"><h2>Confidence</h2>
+          {margin ? <><p className="safe-speed__held">{check ? `Held in ${num(check.held * 100)} %` : "Not checked"}</p>
+            <p>{check ? `The margin is meant to hold in ${num(check.target * 100)} % of frames. On recordings it had not seen, it held in ${num(check.held * 100)} %.` : "The margin has not been checked on unseen recordings."}</p></>
+            : <><p className="safe-speed__held">None claimed</p><p>The margin is off, so the typed numbers are taken as exact.</p></>}</div>
+      </> : <Loading>Calculating</Loading>}
+    </section>
+
+    <div className="safe-speed__work">
+      <Panel title="Inputs" action={<SpeedMode source="simulated" />}>
         <div className="fields">
           <NumberField id="v" label="Vehicle speed" unit="km/h" min={0} max={200} optional value={v.speed} onChange={set("speed")} help="Hypothetical. Blank skips the risk check" />
           <NumberField id="d" label="Clear road ahead" unit="m" min={1} max={1000} value={v.distance} onChange={set("distance")} help="To the first obstruction or the end of the view" />
@@ -70,42 +100,30 @@ export function SafeSpeed() {
           <div><label htmlFor="f" className="field__label">Friction scenario</label>
             <select id="f" value={friction} onChange={(e) => setFriction(e.target.value)}>
               {cfg.data?.friction.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}<option value="custom">Enter a value</option></select>
-            <p className="field__help">{cfg.data?.friction.find((x) => x.key === friction)?.source ?? "Entered by you. A camera cannot measure friction."}</p></div>
+            <p className="field__help">{scenario?.source ?? "Entered by you. A camera cannot measure friction."}</p></div>
           {friction === "custom" && <NumberField id="mu" label="Friction coefficient" min={0.05} max={0.9} value={v.mu} onChange={set("mu")} />}
         </div>
-        <label className="choice"><input type="checkbox" checked={margin} onChange={(e) => setMargin(e.target.checked)} />
+        <label className="choice safe-speed__margin"><input type="checkbox" checked={margin} onChange={(e) => setMargin(e.target.checked)} />
           <span>Treat distance and bend as camera estimates, and apply the uncertainty margin</span></label>
-      </section>
-      <section className="l-stack safe-speed__result" aria-live="polite">
-        {!ok ? <Notice title="No result"><p>Correct the marked input to see a recommendation.</p></Notice> : out && c ? <>
-          <div className="l-panel"><Advice value={c.recommended_kmh} label="recommended maximum" note={`Limited by ${c.limiting}.`} /></div>
-          <Verdict risk={out.risk} text={out.text} />
-          <Readings>
-            <Reading label="Sight distance used" kind="derived" value={`${num(c.credited_distance_m)} m`} from={margin ? "Your distance after the uncertainty margin" : "Your distance, taken as exact"} />
-            <Reading label="Speed without the margin" kind="derived" value={`${advice(c.point_kmh)} km/h`} from="If distance and bend were exactly right" />
-            <Reading label="Stopping distance at your speed" kind="derived" value={c.stopping_distance_m === null ? "n/a" : `${num(c.stopping_distance_m)} m`} from={`Plus a ${num(stand)} m gap left after stopping`} />
-            <Reading label="Confidence" kind="assumed" value={margin ? "Margin applied" : "None claimed"}
-              from={margin ? check ? `Meant to hold in ${num(check.target * 100)} % of frames. On recordings it had not seen, it held in ${num(check.held * 100)} %.` : "The margin has not been checked on unseen recordings." : "Typed numbers carry no measured confidence."} />
-          </Readings></> : <Loading>Calculating</Loading>}
-      </section>
+      </Panel>
+      <Panel title="What this result rests on">
+        {ok ? <dl className="safe-speed__basis">{basis.map(([name, value, kind, note]) => <div key={name}><dt>{name}</dt><dd className="safe-speed__value">{value}</dd><dd className="safe-speed__source"><Source kind={kind} /> {note}</dd></div>)}</dl> : <p className="u-muted">Waiting for usable inputs.</p>}
+      </Panel>
     </div>
-    {ok && c && <>
-      <section className="l-section"><h2>Road needed and road available</h2>
-        <DistanceRuler stop={c.stopping_distance_m} react={c.reaction_distance_m} credited={c.credited_distance_m} estimate={parseNumber(v.distance)} margin={stand} /></section>
-      <section className="l-section l-halves">
-        <div className="l-stack"><h2>Stopping distance by speed, {num(stand)} m gap included</h2><StoppingCurve calc={c} speed={kmh} margin={stand} /></div>
-        <div className="l-stack"><h2>How it is calculated</h2>
-          <p className="safe-speed__formula">d = v·t + v² / (2·g·(μ + G))</p>
-          <Readings>
-            <Reading label="v, speed" kind={kmh === null ? "unavailable" : "simulated"} value={kmh === null ? "n/a" : `${num(kmh / 3.6, 1)} m/s`} />
-            <Reading label="t, reaction time" kind="assumed" value={`${v.reaction} s`} from="Distance covered before the brakes act" />
-            <Reading label="μ, tyre-road friction" kind="assumed" value={num(c.friction.value, 2)} from={c.friction.source} />
-            <Reading label="G, gradient" kind="simulated" value={`${v.grade} %`} from="Only downhill gradients are used" />
-            <Reading label="Reaction distance" kind="derived" value={c.reaction_distance_m === null ? "n/a" : `${num(c.reaction_distance_m, 1)} m`} />
-            <Reading label="Braking distance" kind="derived" value={c.braking_distance_m === null ? "n/a" : `${num(c.braking_distance_m, 1)} m`} />
-            <Reading label="Limit from sight distance" kind="derived" value={`${advice(c.sight_kmh)} km/h`} />
-            <Reading label="Limit from the bend" kind="derived" value={v.radius || margin ? `${advice(c.curve_kmh)} km/h` : "No bend"} from="v = √(g·(e + f)·R), with side friction f from Settings. The margin allows for a bend the camera may have missed" />
-          </Readings></div>
-      </section></>}
+
+    <section className="safe-speed__unknown" aria-label="Missing data"><h2>Not known</h2><ul>{unknown.map(([name, note]) => <li key={name}><strong>{name}</strong>{note}</li>)}</ul></section>
+
+    {ok && c && <div className="safe-speed__work">
+      <Panel title="Stopping distance by speed" note={`${num(stand)} m gap included`}><StoppingCurve calc={c} speed={kmh} margin={stand} /></Panel>
+      <Panel title="How it is calculated">
+        <p className="safe-speed__formula">d = v·t + v² / (2·g·(μ + G))</p>
+        <Readings>
+          <Reading label="Reaction distance, v·t" kind="derived" value={c.reaction_distance_m === null ? MISSING : `${num(c.reaction_distance_m, 1)} m`} from={kmh === null ? "Needs a vehicle speed" : `v is ${num(kmh / 3.6, 1)} m/s`} />
+          <Reading label="Braking distance" kind="derived" value={c.braking_distance_m === null ? MISSING : `${num(c.braking_distance_m, 1)} m`} from="μ is friction, G the downhill gradient" />
+          <Reading label="Stopping distance at your speed" kind="derived" value={c.stopping_distance_m === null ? MISSING : `${num(c.stopping_distance_m)} m`} />
+          <Reading label="Limit from sight distance" kind="derived" value={`${advice(c.sight_kmh)} km/h`} from="Highest speed that stops within the credited distance" />
+          <Reading label="Limit from the bend" kind="derived" value={v.radius || margin ? `${advice(c.curve_kmh)} km/h` : "No bend"} from="v = √(g·(e + f)·R), with side friction f from Settings" />
+        </Readings>
+      </Panel></div>}
   </>;
 }

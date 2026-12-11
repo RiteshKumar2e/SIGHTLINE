@@ -1,2 +1,17 @@
-.road-geometry__plan h2 { margin-bottom: 8px; }
-.road-geometry__key { margin-top: 8px; font-size: var(--size-small); color: var(--ink-2); }
+/* Laid out like a drawing sheet: picture and section on the left, plan on the right at full height. */
+.road-geometry__sheet { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: var(--gap-col); }
+.road-geometry__view { display: grid; align-content: start; gap: var(--gap-col); min-width: 0; }
+.road-geometry__plan svg { margin-inline: auto; max-width: 460px; }
+.road-geometry__key { font-size: var(--size-small); color: var(--ink-2); }
+.road-geometry__groups { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.road-geometry__groups section { min-width: 0; padding: 0 20px; }
+.road-geometry__groups section:first-child { padding-left: 0; }
+.road-geometry__groups section:last-child { padding-right: 0; }
+.road-geometry__groups section + section { border-left: 1px solid var(--line); }
+.road-geometry__groups h3 { font-size: var(--size-small); color: var(--ink-2); }
+@media (max-width: 1080px) {
+  .road-geometry__sheet, .road-geometry__groups { grid-template-columns: minmax(0, 1fr); }
+  .road-geometry__plan svg { max-width: 340px; }
+  .road-geometry__groups section { padding: 0; }
+  .road-geometry__groups section + section { margin-top: 18px; padding-top: 14px; border-left: 0; border-top: 1px solid var(--line-strong); }
+}

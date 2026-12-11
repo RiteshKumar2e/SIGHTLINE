@@ -3,7 +3,7 @@
 .chart .chart__label { fill: var(--ink); font-weight: 600; }
 .chart .chart__label--teal { fill: var(--teal); }
 .chart .chart__label--amber { fill: var(--amber); }
-.chart .chart__on-line { paint-order: stroke; stroke: var(--paper); stroke-width: 5px; stroke-linejoin: round; }
+.chart .chart__on-line { paint-order: stroke; stroke: var(--surface); stroke-width: 5px; stroke-linejoin: round; }
 .chart__grid { stroke: var(--line); }
 .chart--clickable { cursor: pointer; }
 .chart--plan { max-width: 400px; }
