@@ -27,17 +27,17 @@ import { trackPageView } from "./utils/analytics";
 import { usePreferences } from "./utils/preferences";
 
 const ROUTE_META: Record<string, { title: string; description: string }> = {
-  "/": { title: "SIGHTLINE — Conservative Safe-Speed Estimates", description: "Conservative safe-speed estimates from a single forward-facing road camera." },
-  "/live": { title: "Live Monitoring — SIGHTLINE", description: "Real-time safe-speed monitoring from a live camera or test recording." },
-  "/inspect": { title: "Video Inspection — SIGHTLINE", description: "Upload or select a road recording to inspect clear-road distance and safe-speed advice." },
-  "/safe-speed": { title: "Safe Speed — SIGHTLINE", description: "Stopping-distance curves and safe-speed calculations under IRC 66 and IRC 73." },
-  "/risk": { title: "Risk Analysis — SIGHTLINE", description: "Frame-by-frame risk episodes where vehicle speed exceeded safe stopping distance." },
-  "/geometry": { title: "Road Geometry — SIGHTLINE", description: "Estimated clear-road distance, horizon position, and bend curvature." },
-  "/reports": { title: "Reports — SIGHTLINE", description: "Saved video and live monitoring reports with assumptions, limits, and PDF/CSV exports." },
-  "/settings": { title: "Settings — SIGHTLINE", description: "Configure camera calibration, road friction, processing detail, and browser preferences." },
-  "/about": { title: "About — SIGHTLINE", description: "Methodology, limitations, datasets, and references for the SIGHTLINE research prototype." },
-  "/privacy": { title: "Privacy Policy — SIGHTLINE", description: "How SIGHTLINE processes video, camera frames, cookies, and browser storage locally." },
-  "/terms": { title: "Terms & Conditions — SIGHTLINE", description: "Terms of use, safety disclaimers, and MIT licence for SIGHTLINE." },
+  "/": { title: "SIGHTLINE | Conservative Safe-Speed Estimates", description: "Conservative safe-speed estimates from a single forward-facing road camera." },
+  "/live": { title: "Live Monitoring | SIGHTLINE", description: "Real-time safe-speed monitoring from a live camera or test recording." },
+  "/inspect": { title: "Video Inspection | SIGHTLINE", description: "Upload or select a road recording to inspect clear-road distance and safe-speed advice." },
+  "/safe-speed": { title: "Safe Speed | SIGHTLINE", description: "Stopping-distance curves and safe-speed calculations under IRC 66 and IRC 73." },
+  "/risk": { title: "Risk Analysis | SIGHTLINE", description: "Frame-by-frame risk episodes where vehicle speed exceeded safe stopping distance." },
+  "/geometry": { title: "Road Geometry | SIGHTLINE", description: "Estimated clear-road distance, horizon position, and bend curvature." },
+  "/reports": { title: "Reports | SIGHTLINE", description: "Saved video and live monitoring reports with assumptions, limits, and PDF/CSV exports." },
+  "/settings": { title: "Settings | SIGHTLINE", description: "Configure camera calibration, road friction, processing detail, and browser preferences." },
+  "/about": { title: "About | SIGHTLINE", description: "Methodology, limitations, datasets, and references for the SIGHTLINE research prototype." },
+  "/privacy": { title: "Privacy Policy | SIGHTLINE", description: "How SIGHTLINE processes video, camera frames, cookies, and browser storage locally." },
+  "/terms": { title: "Terms & Conditions | SIGHTLINE", description: "Terms of use, safety disclaimers, and MIT licence for SIGHTLINE." },
 };
 
 export function App() {
@@ -56,7 +56,7 @@ export function App() {
     window.scrollTo(0, 0);
     const here = currentDestination(pathname);
     const key = here?.to ?? (ROUTE_META[pathname] ? pathname : "");
-    const meta = ROUTE_META[key] ?? { title: "Page not found — SIGHTLINE", description: "The requested SIGHTLINE page could not be found." };
+    const meta = ROUTE_META[key] ?? { title: "Page not found | SIGHTLINE", description: "The requested SIGHTLINE page could not be found." };
     document.title = meta.title;
     const desc = document.querySelector('meta[name="description"]');
     if (desc) desc.setAttribute("content", meta.description);

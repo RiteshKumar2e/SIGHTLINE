@@ -69,10 +69,10 @@ function Body({ a, frames, at, setAt, events }: { a: Analysis; frames: Frame[]; 
           : <p className="risk-analysis__none">No distance evidence was available for this frame.</p>}
       </Panel>
     </div>
-    <div className="l-section risk-analysis__thirds">
+    <div className="l-section l-halves">
       <Panel title="Limiting factors" note={total === frames.length ? "All frames" : `${frames.length} kept readings`} flush>{valid.length ? <Bars data={tally(valid.map((x) => x.limiting))} /> : <p className="risk-analysis__none">No frame had enough evidence.</p>}</Panel>
       <Panel title="Why evidence was rejected" flush>{warnings.length ? <Bars data={warnings} /> : <p className="risk-analysis__none">No frame was rejected.</p>}</Panel>
-      <Panel title="What the levels mean"><dl className="risk-analysis__rules">{(Object.keys(RISK) as Risk[]).map((r) => <div key={r}><dt><RiskMark risk={r} /></dt><dd>{RISK[r].rule}</dd></div>)}</dl></Panel>
     </div>
+    <Panel title="What the levels mean" className="l-section"><dl className="risk-analysis__rules">{(Object.keys(RISK) as Risk[]).map((r) => <div key={r}><dt><RiskMark risk={r} /></dt><dd>{RISK[r].rule}</dd></div>)}</dl></Panel>
   </>;
 }

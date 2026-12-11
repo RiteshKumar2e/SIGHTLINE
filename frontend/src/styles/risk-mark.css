@@ -1,6 +1,6 @@
 /* Shape and text carry the risk state. Colour only supports them. Red appears for critical alone. */
-.risk-mark { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; white-space: nowrap; }
-.risk-mark__shape { flex: none; width: 14px; height: 14px; }
+.risk-mark { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 600; white-space: nowrap; }
+.risk-mark__shape { align-self: center; flex: none; width: 14px; height: 14px; }
 .risk-mark--low { color: var(--green); }
 .risk-mark--moderate { color: var(--amber); }
 .risk-mark--high { color: var(--orange); }

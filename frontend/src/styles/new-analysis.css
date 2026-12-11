@@ -6,3 +6,5 @@
 .new-analysis__credit { margin-top: 2px; font-size: var(--size-tiny); color: var(--ink-2); }
 .new-analysis__configure { max-width: 860px; }
 @media (max-width: 1080px) { .new-analysis { grid-template-columns: minmax(0, 1fr); } }
+.new-analysis__when { white-space: nowrap; }
+@media (max-width: 600px) { .new-analysis__wide { display: none; } }

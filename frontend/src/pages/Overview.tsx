@@ -23,11 +23,11 @@ const Check = ({ name, kind, text, children }: { name: string; kind: StatusKind;
   <li className="overview__check"><span className="overview__check-name">{name}</span><Status kind={kind}>{text}</Status><p className="overview__check-note">{children}</p></li>;
 
 /** One instrument of the strip. Without a measurement it says why, and shows no bar. */
-function Dial({ label, value, unit, share, note }: { label: string; value: string; unit: string; share?: number; note: ReactNode }) {
+function Dial({ label, value, unit, share, shareOf, note }: { label: string; shareOf?: string; value: string; unit: string; share?: number; note: ReactNode }) {
   const missing = value === MISSING;
   return <div className="overview__dial"><dt>{label}</dt>
     <dd className={`overview__figure${missing ? " overview__figure--missing" : ""}`}>{missing ? "No reading" : <>{value}<span className="overview__unit">{unit}</span></>}</dd>
-    {share !== undefined && <dd className="overview__meter"><progress max={100} value={share} aria-label={`${label}, share in use`} /></dd>}
+    {share !== undefined && <dd className="overview__meter"><progress max={100} value={share} aria-label={shareOf ?? label} /></dd>}
     <dd className="overview__dial-note">{note}</dd></div>;
 }
 
@@ -63,7 +63,7 @@ export function Overview() {
 
       <Panel title="Readiness" action={<Link to="/settings">Settings</Link>} className="overview__readiness">
         <ul className="overview__checks">
-          <Check name="Backend" kind={backend.kind} text={backend.text}>{y ? `Running for ${duration(y.uptime_s)}` : "No status received"}</Check>
+          <Check name="Backend" kind={backend.kind} text={backend.text.replace(/^Backend (.)/, (_, c: string) => c.toUpperCase())}>{y ? `Running for ${duration(y.uptime_s)}` : "No status received"}</Check>
           <Check name="Road networks" kind={!nets ? (models.error ? "off" : "wait") : broken ? "bad" : "good"} text={!nets ? (models.error ? "Unknown" : "Checking") : broken ? "Not ready" : "Ready"}>{nets ? `${usable} of ${nets.length} models usable. ${prefs.detail === "fast" ? "Fast" : "Full"} set selected` : "Model list not received"}</Check>
           <Check name="Turso database" kind={database.kind} text={database.text}>{y?.database.state === "connected" && y.database.latency_ms !== null ? `Answers in ${num(y.database.latency_ms)} ms` : "Sessions, events and settings"}</Check>
           <Check name="Camera" kind={cameras === null ? "wait" : cameras < 0 ? "bad" : cameras ? "good" : "off"} text={cameras === null ? "Checking" : cameras < 0 ? "Not allowed" : cameras ? `${cameras} available` : "None found"}>{cameras !== null && cameras < 0 ? "Browsers allow cameras on HTTPS or localhost only" : "On the device you are using now"}</Check>
@@ -76,7 +76,7 @@ export function Overview() {
       <Dial label="Analysis rate" value={num(live?.analysed_fps, 1)} unit="fps" note={live ? "Counted over the last 5 s" : stopped} />
       <Dial label="Processing delay" value={num(live ? live.latency_ms : last)} unit="ms" note={live ? "Median, arrival to result" : last === null ? stopped : "Median per frame, last session"} />
       <Dial label="Frames skipped" value={live ? String(live.skipped) : MISSING} unit={live ? `of ${live.received}` : ""} note={live ? "Replaced by a newer frame" : stopped} />
-      <Dial label="Server memory" value={num(y?.memory_mb.server)} unit="MB" share={inUse} note={y ? `Machine: ${num(y.memory_mb.free / 1024, 1)} of ${num(total / 1024, 1)} GB free` : "No status received"} />
+      <Dial label="Server memory" value={num(y?.memory_mb.server)} unit="MB" share={inUse} shareOf="Memory in use on the whole machine" note={y ? `Bar: whole machine, ${num(y.memory_mb.free / 1024, 1)} of ${num(total / 1024, 1)} GB free` : "No status received"} />
       <Dial label="Processor load" value={num(y?.cpu_percent)} unit="%" share={y?.cpu_percent ?? undefined} note={y?.processor ?? "No status received"} />
     </dl>
 

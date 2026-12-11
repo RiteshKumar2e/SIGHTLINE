@@ -2,7 +2,7 @@
 .live-monitoring__main { display: grid; gap: var(--s4); min-width: 0; }
 
 /* The console: status line, picture, figures and controls in one dark block. Its height is planned so all of it fits the window. */
-.live-monitoring__console { --dot-good: var(--good-on-dark); --dot-bad: var(--bad-on-dark); --text-bad: var(--text-bad-on-dark); min-width: 0; border-radius: var(--radius-panel); overflow: hidden; background: var(--stage); color: var(--stage-ink); }
+.live-monitoring__console { --primary: var(--primary-on-dark); --primary-2: var(--primary-2-on-dark); --dot-good: var(--good-on-dark); --dot-bad: var(--bad-on-dark); --text-bad: var(--text-bad-on-dark); min-width: 0; border-radius: var(--radius-panel); overflow: hidden; background: var(--stage); color: var(--stage-ink); }
 .live-monitoring__hud { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; min-height: 44px; padding: 6px 16px; font-size: var(--size-small); }
 .live-monitoring__time, .live-monitoring__stamp { color: var(--stage-ink-2); font-variant-numeric: tabular-nums; }
 .live-monitoring__stamp { margin-left: auto; }
@@ -24,28 +24,29 @@
 .live-monitoring__controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px 16px; }
 .live-monitoring__controls button { min-height: 44px; }
 .live-monitoring__controls .live-monitoring__key { background: var(--stage-2); border-color: var(--stage-ink-2); color: var(--stage-ink); }
-.live-monitoring__controls .live-monitoring__key:hover:not(:disabled) { border-color: var(--stage-ink); }
+.live-monitoring__controls .live-monitoring__key:hover:not(:disabled) { background: var(--stage-2); border-color: var(--stage-ink); color: var(--stage-ink); }
 .live-monitoring__controls .live-monitoring__key:disabled { color: var(--stage-ink-2); border-color: var(--stage-2); }
 .live-monitoring__controls .live-monitoring__start:disabled { background: var(--stage-2); border-color: var(--stage-2); color: var(--stage-ink-2); }
-.live-monitoring__controls .live-monitoring__stop.live-monitoring__stop:hover { background: var(--red); border-color: var(--red); }
+@media (hover: hover) { .live-monitoring__controls .live-monitoring__stop.live-monitoring__stop:hover:not(:disabled) { background: var(--red); border-color: var(--red); color: var(--on-dark); } }
 .live-monitoring__start { min-width: 200px; }
 .live-monitoring__views { display: inline-flex; margin-left: auto; }
 .live-monitoring__views button { border-radius: 0; }
 .live-monitoring__views button + button { margin-left: -1px; }
 .live-monitoring__views button:first-child { border-radius: var(--radius) 0 0 var(--radius); }
 .live-monitoring__views button:last-child { border-radius: 0 var(--radius) var(--radius) 0; }
-.live-monitoring__controls .live-monitoring__views .live-monitoring__key[aria-pressed="true"] { position: relative; background: var(--stage-ink); border-color: var(--stage-ink); color: var(--stage); }
+.live-monitoring__controls .live-monitoring__views .live-monitoring__key.live-monitoring__key[aria-pressed="true"]:not(:disabled) { position: relative; background: var(--stage-ink); border-color: var(--stage-ink); color: var(--stage); }
 
 .live-monitoring__setup { display: grid; gap: var(--s4); }
 .live-monitoring__keep { padding-top: 10px; border-top: 1px solid var(--line); }
-.live-monitoring__details { min-width: 0; padding: 4px 20px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.live-monitoring__details { --list-top: 0; min-width: 0; padding: 4px 20px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .live-monitoring__tab { padding-top: 16px; }
 .live-monitoring__tab .live-monitoring__setup { max-width: 560px; }
 .live-monitoring__filter { width: 180px; }
 .live-monitoring__before { padding: 4px 2px; }
-.live-monitoring__before ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 12px 32px; margin-top: 10px; padding: 0; list-style: none; font-size: var(--size-small); color: var(--ink-2); }
+.live-monitoring__before ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px 28px; margin-top: 10px; padding: 0; list-style: none; font-size: var(--size-small); color: var(--ink-2); }
 .live-monitoring__before li { padding-top: 10px; border-top: 1px solid var(--line-strong); }
 .live-monitoring__safety { max-width: none; margin-top: var(--s4); font-size: var(--size-small); color: var(--ink-2); }
-.live-monitoring__glance { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+.live-monitoring__glance { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 12px; min-height: 60px; }
+.live-monitoring__glance-text { grid-column: 1 / -1; font-size: 15px; }
 .live-monitoring__glance-speed strong { font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
 .live-monitoring__glance-speed span { font-size: var(--size-tiny); color: var(--ink-2); }

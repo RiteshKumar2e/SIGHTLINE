@@ -5,9 +5,13 @@
 .video-inspection__progress { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 56px; margin-bottom: var(--s4); padding: 7px 0; border-block: 1px solid var(--line); }
 .video-inspection__progress progress { flex: 1 1 140px; width: auto; }
 .video-inspection__buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
-.video-inspection__more { margin-top: var(--gap-col); padding: 4px 20px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.video-inspection__more { --list-top: 0; margin-top: var(--gap-col); padding: 4px 20px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .video-inspection__tab { padding-top: 14px; }
 .video-inspection__tab h2 { margin-bottom: 14px; }
 .video-inspection__facts { max-width: 640px; }
-@media (max-width: 1080px) { .video-inspection__body { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1080px) { /* one column: picture, assessment, then the timeline */
+  .video-inspection__body { grid-template-columns: minmax(0, 1fr); }
+  .video-inspection__view { display: contents; }
+  .video-inspection__view > :last-child { order: 1; }
+}
 @media (max-width: 820px) { .video-inspection__more { padding-inline: 14px; } }

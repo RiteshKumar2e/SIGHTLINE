@@ -14,13 +14,10 @@
 .risk-analysis__note { font-size: var(--size-tiny); color: var(--ink-2); }
 .risk-analysis__none { padding: 16px 20px; color: var(--ink-2); }
 .risk-analysis__filter { width: 160px; font-weight: 400; }
-.risk-analysis__thirds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-col); align-items: start; }
-.risk-analysis__rules { margin: -6px 0; }
-.risk-analysis__rules > div { padding: 8px 0; }
-.risk-analysis__rules > div + div { border-top: 1px solid var(--line); }
+.risk-analysis__rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 14px 28px; }
 .risk-analysis__rules dd { font-size: var(--size-small); color: var(--ink-2); }
 @media (max-width: 1180px) {
-  .risk-analysis__desk, .risk-analysis__thirds { grid-template-columns: minmax(0, 1fr); }
+  .risk-analysis__desk { grid-template-columns: minmax(0, 1fr); }
   .risk-analysis__list { max-height: 420px; }
 }
 @media (max-width: 820px) {

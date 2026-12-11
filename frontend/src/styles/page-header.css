@@ -1,4 +1,5 @@
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3) var(--s5); flex-wrap: wrap; margin-bottom: var(--s4); }
-.page-header__intro { margin-top: 4px; color: var(--ink-2); }
+.page-header > div:first-child { flex: 1 1 360px; min-width: 0; }
+.page-header__intro { max-width: 92ch; margin-top: 4px; color: var(--ink-2); }
 .page-header__pick { width: min(360px, 100%); }
 .page-header__actions { display: flex; flex-wrap: wrap; gap: 10px; }

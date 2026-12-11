@@ -17,15 +17,17 @@
 }
 @media (max-width: 820px) and (orientation: portrait) {
   .live-monitoring--active .live-monitoring__stage { aspect-ratio: auto; height: min(46dvh, 100vw); }
+  .live-monitoring--active .live-monitoring__stage--wide { aspect-ratio: 16 / 9; height: auto; min-height: 0; }
 }
 /* Phone held sideways: picture on the left, advice and controls in a fixed column on the right. */
 @media (max-height: 500px) {
-  .live-monitoring { padding: 0 196px 0 0; }
+  .live-monitoring { padding: 0 calc(196px - var(--gutter)) 0 0; }
   .live-monitoring__console { margin-right: 0; }
+  .live-monitoring__glance-text { display: none; }
   .live-monitoring__stage, .live-monitoring--active .live-monitoring__stage { aspect-ratio: auto; min-height: 0; max-height: none; height: calc(100dvh - 52px - var(--bottom-nav-h) - 40px); }
   .live-monitoring__figures { display: none; }
   .live-monitoring__controls { inset: auto 0 calc(var(--bottom-nav-h) + var(--safe-bottom)) auto; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: calc(196px + var(--safe-right)); padding: 10px calc(10px + var(--safe-right)) 10px 10px; }
   .live-monitoring__controls button { min-height: 44px; }
   .live-monitoring__controls .live-monitoring__start { grid-column: 1 / -1; min-width: 0; }
-  .live-monitoring__glance { position: fixed; z-index: 2; top: calc(52px + var(--safe-top)); right: var(--safe-right); width: 196px; display: grid; align-content: start; gap: 4px; padding: 8px 12px; }
+  .live-monitoring__glance { position: fixed; z-index: 2; top: calc(52px + var(--safe-top)); right: var(--safe-right); width: 196px; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; padding: 8px 12px; }
 }

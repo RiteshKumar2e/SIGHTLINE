@@ -18,10 +18,10 @@
 .sidebar--small .sidebar__nav { overflow: visible; }
 .sidebar--small .sidebar__heading { display: none; }
 .sidebar--small .sidebar__group + .sidebar__group { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--rail-line); }
-.sidebar--small .sidebar__label { position: absolute; left: calc(100% + 14px); z-index: 5; padding: 6px 10px; border-radius: var(--radius); background: var(--ink); color: var(--on-dark); font-size: var(--size-small); white-space: nowrap; visibility: hidden; pointer-events: none; }
+.sidebar--small .sidebar__label { position: absolute; left: calc(100% + 14px); z-index: 5; padding: 6px 10px; border-radius: var(--radius); background: var(--ink); color: var(--on-dark); font-size: var(--size-small); white-space: nowrap; opacity: 0; pointer-events: none; } /* still the name of the link for screen readers */
 .sidebar--small .sidebar__toggle { position: relative; }
 .sidebar--small a:hover .sidebar__label, .sidebar--small a:focus-visible .sidebar__label,
-.sidebar--small button:hover .sidebar__label, .sidebar--small button:focus-visible .sidebar__label { visibility: visible; }
+.sidebar--small button:hover .sidebar__label, .sidebar--small button:focus-visible .sidebar__label { opacity: 1; }
 @media (max-height: 640px) { /* short laptop windows keep every destination in view */
   .sidebar__link { min-height: 34px; }
   .sidebar__group + .sidebar__group { margin-top: 8px; }

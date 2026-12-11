@@ -63,7 +63,7 @@ function List() {
       {shown.length ? <div className="l-scroll"><table className="reports__table">
         <thead><tr><th>Session</th><th>Started</th><th>Source</th><th>Status</th><th>Highest risk</th><th className="u-num">Frames</th><th className="u-num">Median advice, km/h</th><th><span className="u-hidden">Actions</span></th></tr></thead>
         <tbody>{shown.slice(at * SIZE, (at + 1) * SIZE).map((a) => { const risk = ORDER.find((r) => a.summary?.risk_counts[r]); return <tr key={a.id}>
-          <td><Link to={`/reports/${a.id}`}>{a.name}</Link></td><td className="reports__when">{when(a.created)}</td><td>{a.request.live ? "Live session" : "Video"}</td>
+          <td><Link to={`/reports/${a.id}`}>{a.name}</Link></td><td className="reports__when">{when(a.created)}</td><td className="reports__when">{a.request.live ? "Live session" : "Video"}</td>
           <td>{ANALYSIS_STATE[a.status]}{a.error && <p className="reports__note">{a.error}</p>}</td><td>{risk ? <RiskMark risk={risk} /> : MISSING}</td><td className="u-num reports__frames">{a.summary?.frames ?? MISSING}</td><td className="u-num reports__median">{advice(a.summary?.median_recommended_kmh)}</td>
           <td className="reports__last"><div className="reports__actions">{!isBusy(a) && <><a className="button" href={api.reportUrl(a.id, "pdf")} download aria-label={`Download PDF report of ${a.name}`}><Icon name="download" size={16} />PDF</a>
             <button className="button--icon" onClick={() => setTarget(a)} aria-label={`Delete ${a.name}`} title="Delete"><Icon name="trash" size={18} /></button></>}</div></td></tr>; })}</tbody></table></div>

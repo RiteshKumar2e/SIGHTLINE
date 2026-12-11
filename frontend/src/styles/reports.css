@@ -1,5 +1,5 @@
 /* The register: filters and table are one sheet. */
-.reports__sheet { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); --box-line: 0; }
+.reports__sheet { container-type: inline-size; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-panel); --box-line: 0; }
 .reports__filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 14px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
 .reports__filters > div { flex: 0 1 180px; }
 .reports__filters .reports__search { flex: 1 1 260px; max-width: 420px; }
@@ -45,7 +45,7 @@
   .reports__filters .reports__search { flex-basis: 100%; max-width: none; }
   .reports__total { margin: 0; padding: 0; }
 }
-@media (max-width: 720px) { /* each session becomes a block, because eight columns do not fit */
+@container (max-width: 900px) { /* each session becomes a block, because eight columns do not fit */
   .reports__table thead, .reports__table .reports__frames { display: none; }
   .reports__table tr { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 3px 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: var(--size-small); }
   .reports__table td.reports__median, .reports__table td { padding: 0; border: 0; text-align: left; }
@@ -55,6 +55,8 @@
   .reports__table td.reports__median { grid-column: 1 / 3; align-self: center; }
   .reports__table td.reports__last { grid-column: 3; padding: 0; }
   .reports__pages { padding: 0 16px 14px; }
+}
+@media (max-width: 720px) {
   .reports__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .reports__facts > div, .reports__facts > div:nth-child(n + 4) { grid-column: auto; padding: 12px 16px; }
   .reports__facts > div:nth-child(odd) { border-left: 0; }
@@ -63,4 +65,5 @@
   .reports__facts > div:nth-child(5) { grid-column: 1 / -1; }
   .reports__part { margin: 0 16px; padding: 18px 0; }
   .reports__columns { grid-template-columns: minmax(0, 1fr); }
+  .reports__columns > * + * { border-top: 1px solid var(--line); }
 }

@@ -8,7 +8,7 @@ export function Terms() {
     <article className="terms__document">
 
     <section className="terms__part">
-      <h2>Research prototype — not for active driving</h2>
+      <h2>Research prototype, not for active driving</h2>
       <div className="terms__prose">
         <p>SIGHTLINE provides experimental safe-speed estimates derived from a single camera. It is not a certified driver-assistance system, does not steer or brake, and must not be relied upon while operating a vehicle.</p>
         <p>Always obey posted speed limits, road signs, and traffic laws. The driver remains solely responsible for vehicle control and safety.</p>

@@ -32,7 +32,7 @@
   --stage-ink-2: #a9b3af;
   --on-dark: #ffffff;
 
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px;
+  --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px;
   --radius: 4px;
   --radius-panel: 6px;
   --control: 40px;         /* height of buttons and fields */
@@ -45,9 +45,13 @@
   --sidebar-w: 232px;
   --sidebar-w-small: 68px;
   --bottom-nav-h: 60px;
-  --content-max: 1560px;
+  --content-max: 1640px;
   --box-line: 1px solid var(--line);        /* frame of a free-standing block. A panel switches it off for what it holds. */
   --box-pad: 24px 20px;
+  --primary: var(--teal);                    /* main button, lighter on dark surfaces */
+  --primary-2: var(--teal-2);
+  --primary-on-dark: #1b7567;
+  --primary-2-on-dark: #23867a;
   --dot-good: var(--green);                 /* status colours, lightened on dark surfaces */
   --dot-bad: var(--red);
   --text-bad: var(--red);

@@ -1,0 +1,9 @@
+/* Overpass places its capitals high in the line. The adjusted ascent and descent centre them on icons and controls. */
+@font-face { font-family: "Overpass"; font-style: normal; font-weight: 400; font-display: swap; ascent-override: 97%; descent-override: 29%; line-gap-override: 0%;
+  src: url("@fontsource/overpass/files/overpass-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Overpass"; font-style: normal; font-weight: 600; font-display: swap; ascent-override: 97%; descent-override: 29%; line-gap-override: 0%;
+  src: url("@fontsource/overpass/files/overpass-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Overpass"; font-style: normal; font-weight: 700; font-display: swap; ascent-override: 97%; descent-override: 29%; line-gap-override: 0%;
+  src: url("@fontsource/overpass/files/overpass-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Overpass Mono"; font-style: normal; font-weight: 400; font-display: swap; ascent-override: 97%; descent-override: 29%; line-gap-override: 0%;
+  src: url("@fontsource/overpass-mono/files/overpass-mono-latin-400-normal.woff2") format("woff2"); }

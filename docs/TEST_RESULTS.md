@@ -24,8 +24,8 @@ Chrome, controlled by a script, with the real networks and the test database.
 
 | Check | Result |
 |---|---|
-| 11 pages in 11 sizes, 360x800 to 1920x1080 | No sideways scrolling, no console errors of the application, no touch target under 44 px on phones |
-| Contrast, names of controls, headings, double ids, on 11 pages in 2 sizes | No findings. Text contrast 4.5:1 or better |
+| 11 pages in 11 sizes, 360x800 to 1920x1080, repeated after the redesign of 11 December 2026 | No sideways scrolling, no console errors of the application, no touch target under 44 px on phones |
+| Contrast, names of controls, headings, double ids, on 11 pages in 2 sizes, repeated after the redesign | One separator below 4.5:1 and the hidden names of the collapsed menu were found and corrected. Text contrast 4.5:1 or better |
 | Keyboard, up to 60 steps on each page | Focus always visible, no trap |
 | Live: start, pause, resume, stop, record, test footage, second window | Passed. A second window is refused |
 | Database lost during a session | Monitoring continued, history waited and was written afterwards |

@@ -157,7 +157,7 @@ export function LiveMonitoring() {
               : <span className="live-monitoring__camera"><Status kind={s.cameraOn ? "good" : "off"}>{s.cameraOn ? "Camera on" : "Camera off"}</Status></span>}
             {active && <span className="live-monitoring__stamp">{fresh ? `Frame of ${timeOfDay(fresh.captured_at)}` : "No current frame"}</span>}
           </div>
-          <div className="live-monitoring__stage">
+          <div className={`live-monitoring__stage${s.result && s.result.frame.overlay.width > s.result.frame.overlay.height ? " live-monitoring__stage--wide" : ""}`}>
             <video ref={monitor.attach} muted playsInline autoPlay aria-label="Camera preview"
               className={`live-monitoring__video${still || !s.cameraOn ? " live-monitoring__video--hidden" : ""}`} />
             {still && s.picture && <img className="live-monitoring__picture" src={s.picture} alt="Latest analysed frame" />}
@@ -192,7 +192,7 @@ export function LiveMonitoring() {
         {phone && active && <div className="live-monitoring__glance">
           {fresh ? <>{fresh.frame.recommended_speed.value === null ? <p><strong>No speed advice</strong><br /><span className="u-small u-muted">{STATE[fresh.frame.state]}</span></p>
             : <p className="live-monitoring__glance-speed"><strong>{advice(fresh.frame.recommended_speed.value)}</strong> km/h<br />
-              <span>{fresh.safe_range ? "recommended maximum" : "held from the last clear view"}, {STATE[fresh.frame.state].toLowerCase()}</span></p>}<RiskMark risk={fresh.frame.risk} /></>
+              <span>{fresh.safe_range ? "recommended maximum" : "held from the last clear view"}, {STATE[fresh.frame.state].toLowerCase()}</span></p>}<RiskMark risk={fresh.frame.risk} /><p className="live-monitoring__glance-text">{fresh.frame.risk_text}</p></>
             : <p className="u-muted">{state.text}</p>}
         </div>}
         {cannot && <p className="u-muted u-small">{cannot}</p>}

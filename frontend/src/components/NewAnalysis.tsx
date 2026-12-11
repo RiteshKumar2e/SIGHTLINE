@@ -64,8 +64,8 @@ function Choose({ onVideo }: { onVideo: (v: Video) => void }) {
       </div></Panel>
     </div>
     {done.length > 0 && <Panel title="Analysed recordings" action={<Link to="/reports">All reports</Link>} flush className="l-section">
-      <div className="l-scroll"><table><thead><tr><th>Recording</th><th>Started</th><th>Status</th><th className="u-num">Frames</th></tr></thead>
-        <tbody>{done.slice(0, 8).map((a) => <tr key={a.id}><td><Link to={`/inspect/${a.id}`}>{a.name}</Link></td><td>{when(a.created)}</td><td>{ANALYSIS_STATE[a.status]}</td><td className="u-num">{a.summary?.frames ?? "n/a"}</td></tr>)}</tbody></table></div></Panel>}
+      <div className="l-scroll"><table><thead><tr><th>Recording</th><th>Started</th><th className="new-analysis__wide">Status</th><th className="u-num">Frames</th></tr></thead>
+        <tbody>{done.slice(0, 8).map((a) => <tr key={a.id}><td><Link to={`/inspect/${a.id}`}>{a.name}</Link></td><td className="new-analysis__when">{when(a.created)}</td><td className="new-analysis__wide">{ANALYSIS_STATE[a.status]}</td><td className="u-num">{a.summary?.frames ?? "n/a"}</td></tr>)}</tbody></table></div></Panel>}
   </>;
 }
 

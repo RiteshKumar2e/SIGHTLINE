@@ -29,10 +29,11 @@ Three concepts are in `brand/concepts`, with a size test in `comparison.png`.
 
 | Name | Value | Use |
 |---|---|---|
-| Paper | `#f7f8f6` | Page |
+| Paper | `#f5f4ef` | Page |
 | Surface | `#ffffff` | Panels and fields |
-| Ink | `#1d2624` | Text |
+| Ink | `#1b211f` | Text |
 | Teal | `#0f4a43` | Main buttons, active navigation, verified path |
+| Rail | `#0d2f29` | Navigation, phone header, sign-in. Always with the dark version of the logo |
 | Amber | `#875200` | Caution |
 | Orange | `#a13f0b` | High risk |
 | Red | `#a31621` | Critical risk and errors, nothing else |

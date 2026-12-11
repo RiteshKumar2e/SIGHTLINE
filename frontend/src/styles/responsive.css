@@ -1,15 +1,16 @@
 /* Layout changes by screen size for the shell and shared parts. The phone query matches PHONE in hooks/useMedia.ts. */
-.skip-link { position: absolute; left: 12px; top: -60px; z-index: 9; padding: 10px 14px; background: var(--surface); border: 1px solid var(--ink); border-radius: var(--radius); }
+.skip-link { position: fixed; left: 12px; top: -60px; z-index: 9; padding: 10px 14px; background: var(--surface); border: 1px solid var(--ink); border-radius: var(--radius); }
 .skip-link:focus { top: 10px; }
 
 @media (max-width: 1080px) {
-  .l-split, .live-monitoring__layout { grid-template-columns: minmax(0, 1fr); }
+  .live-monitoring__layout { grid-template-columns: minmax(0, 1fr); }
 }
 @media (min-width: 821px) and (max-width: 1080px) {
   .l-shell { grid-template-columns: 208px minmax(0, 1fr); }
   .l-shell.l-shell--small { grid-template-columns: var(--sidebar-w-small) minmax(0, 1fr); }
   .navbar__group, .navbar__group + .navbar__slash { display: none; }
   .navbar__state { padding-inline: 10px; }
+  .live-monitoring:not(.live-monitoring--active) .live-monitoring__layout { grid-template-columns: minmax(0, 1fr) 300px; } /* the setup stays in view until the start */
 }
 @media (max-width: 820px), (max-height: 500px) {
   .l-shell, .l-shell.l-shell--small { display: block; }
@@ -17,17 +18,13 @@
   .mobile-nav { display: block; }
   .navbar { gap: 12px; background: var(--rail); color: var(--rail-ink); border-bottom: 0; --dot-good: var(--good-on-dark); --dot-bad: var(--bad-on-dark); --text-bad: var(--text-bad-on-dark); height: calc(52px + var(--safe-top)); padding-top: var(--safe-top); padding-inline: calc(16px + var(--safe-left)) calc(16px + var(--safe-right)); }
   .navbar__home { display: block; }
-  .navbar__state { padding: 0; }
+  .navbar__state.navbar__state { padding: 0; border: 0; }
   .l-main { padding: 16px calc(var(--gutter) + var(--safe-right)) calc(var(--bottom-nav-h) + var(--safe-bottom) + 28px) calc(var(--gutter) + var(--safe-left)); }
   .toasts { right: 16px; bottom: calc(var(--bottom-nav-h) + var(--safe-bottom) + 84px); }
   .button, button, input, select { min-height: 44px; }
   input[type="checkbox"], input[type="radio"] { min-height: 0; width: 22px; height: 22px; }
   button.button--plain { min-height: 44px; }
   .choice { align-items: center; min-height: 44px; }
-  .events__item { grid-template-columns: auto minmax(0, 1fr); }
-  .events__item > div, .events__meta { grid-column: 1 / -1; }
-  .events__meta { text-align: left; white-space: normal; }
-  .events__meta br { display: none; }
   .frame-view__bar button, .frame-view__bar label { min-height: 44px; }
 }
 @media (max-width: 720px) {
@@ -35,6 +32,7 @@
   h1 { font-size: 22px; }
   .l-halves { grid-template-columns: minmax(0, 1fr); }
   .page-header { align-items: stretch; flex-direction: column; margin-bottom: 14px; }
+  .page-header > div:first-child { flex: none; }
   .page-header__actions .button, .page-header__actions button { flex: 1 1 auto; }
   .frame-view__images--both { grid-template-columns: 1fr; }
   .panel__head { padding-inline: 16px; }

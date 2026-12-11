@@ -63,7 +63,7 @@ export function SafeSpeed() {
   ].filter((x): x is string[] => !!x);
   const basis: [string, string, Provenance, string][] = [
     ["Clear road ahead", `${v.distance} m`, "simulated", margin && c ? `${num(c.credited_distance_m)} m credited after the uncertainty margin` : "Taken as exact"],
-    ["Bend radius", bend === null ? "None entered" : `${v.radius} m`, bend === null ? "unavailable" : "simulated", margin ? "Tightened by the uncertainty margin" : "Taken as exact"],
+    ["Bend radius", bend === null ? "None entered" : `${v.radius} m`, bend === null ? "unavailable" : "simulated", bend === null ? (margin ? "A bend the camera may have missed is allowed for" : "Taken as straight") : margin ? "Tightened by the uncertainty margin" : "Taken as exact"],
     ["Vehicle speed", kmh === null ? "None entered" : `${v.speed} km/h`, kmh === null ? "unavailable" : "simulated", "Used for the risk check only"],
     ["Reaction time", `${v.reaction} s`, "assumed", "Distance covered before the brakes act"],
     ["Friction coefficient", c ? num(c.friction.value, 2) : MISSING, friction === "custom" ? "simulated" : "assumed", c?.friction.source ?? ""],
@@ -116,13 +116,13 @@ export function SafeSpeed() {
     {ok && c && <div className="safe-speed__work">
       <Panel title="Stopping distance by speed" note={`${num(stand)} m gap included`}><StoppingCurve calc={c} speed={kmh} margin={stand} /></Panel>
       <Panel title="How it is calculated">
-        <p className="safe-speed__formula">d = v·t + v² / (2·g·(μ + G))</p>
+        <p className="safe-speed__formula">d = v × t + v² / (2 × g × (μ + G))</p>
         <Readings>
-          <Reading label="Reaction distance, v·t" kind="derived" value={c.reaction_distance_m === null ? MISSING : `${num(c.reaction_distance_m, 1)} m`} from={kmh === null ? "Needs a vehicle speed" : `v is ${num(kmh / 3.6, 1)} m/s`} />
+          <Reading label="Reaction distance" kind="derived" value={c.reaction_distance_m === null ? MISSING : `${num(c.reaction_distance_m, 1)} m`} from={kmh === null ? "Needs a vehicle speed" : `Speed ${num(kmh / 3.6, 1)} m/s times the reaction time`} />
           <Reading label="Braking distance" kind="derived" value={c.braking_distance_m === null ? MISSING : `${num(c.braking_distance_m, 1)} m`} from="μ is friction, G the downhill gradient" />
           <Reading label="Stopping distance at your speed" kind="derived" value={c.stopping_distance_m === null ? MISSING : `${num(c.stopping_distance_m)} m`} />
           <Reading label="Limit from sight distance" kind="derived" value={`${advice(c.sight_kmh)} km/h`} from="Highest speed that stops within the credited distance" />
-          <Reading label="Limit from the bend" kind="derived" value={v.radius || margin ? `${advice(c.curve_kmh)} km/h` : "No bend"} from="v = √(g·(e + f)·R), with side friction f from Settings" />
+          <Reading label="Limit from the bend" kind="derived" value={v.radius || margin ? `${advice(c.curve_kmh)} km/h` : "No bend"} from="v² = g × (e + f) × R, with side friction f from Settings" />
         </Readings>
       </Panel></div>}
   </>;
