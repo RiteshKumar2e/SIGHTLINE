@@ -1,13 +1,61 @@
-.overview__system { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: var(--s4); border: 1px solid var(--line); border-radius: var(--radius-panel); background: var(--surface); }
-.overview__cell { display: grid; gap: 4px; align-content: start; padding: 16px 18px; }
-.overview__cell + .overview__cell { border-left: 1px solid var(--line); }
-.overview__cell h2 { font-size: var(--size-small); font-weight: 600; color: var(--ink-2); }
-.overview__cell p { font-size: var(--size-tiny); color: var(--ink-2); }
-.overview__head { margin-bottom: 0; }
-.overview__when { white-space: nowrap; }
+.overview__alert { margin-bottom: var(--s4); }
+.overview__top { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(330px, 1fr); gap: var(--gap-col); }
+.overview__console { --dot-good: var(--good-on-dark); --dot-bad: var(--bad-on-dark); --text-bad: var(--text-bad-on-dark); display: flex; flex-direction: column; min-width: 0; min-height: 384px; border-radius: var(--radius-panel); overflow: hidden; background: var(--stage); color: var(--stage-ink); }
+.overview__console-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 20px; border-bottom: 1px solid var(--stage-2); }
+.overview__running { flex: 1 1 auto; display: grid; align-content: center; gap: 8px; padding: 24px 28px; }
+.overview__running-text { font-size: 22px; line-height: 1.3; font-weight: 700; }
+.overview__running-note { color: var(--stage-ink-2); }
+.overview__running-action { margin-top: 16px; }
+.overview__session { display: flex; flex-wrap: wrap; gap: 8px 40px; margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--stage-2); }
+.overview__session dt { font-size: var(--size-small); color: var(--stage-ink-2); }
+.overview__session dd { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.overview__checks { margin: -8px 0; padding: 0; list-style: none; }
+.overview__check { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 12px; padding: 10px 0; }
+.overview__check + .overview__check { border-top: 1px solid var(--line); }
+.overview__check-name { font-weight: 600; }
+.overview__check-note { grid-column: 1 / -1; font-size: var(--size-small); color: var(--ink-2); }
+
+/* Instrument strip: one block with hairlines, read across like a gauge row. */
+.overview__strip { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin: var(--gap-col) 0; border-top: 2px solid var(--teal); border-bottom: 1px solid var(--line); }
+.overview__dial { display: grid; align-content: start; gap: 4px; padding: 14px 18px 16px; }
+.overview__dial:first-child { padding-left: 0; }
+.overview__dial + .overview__dial { border-left: 1px solid var(--line); }
+.overview__dial dt { font-size: var(--size-small); font-weight: 600; color: var(--ink-2); }
+.overview__figure { font-size: 30px; line-height: 1.2; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.overview__figure--missing { font-size: 18px; line-height: 36px; font-weight: 600; color: var(--ink-2); }
+.overview__unit { margin-left: 6px; font-size: 15px; font-weight: 400; color: var(--ink-2); }
+.overview__meter progress { display: block; height: 4px; }
+.overview__dial-note { font-size: var(--size-tiny); line-height: 1.4; color: var(--ink-2); overflow-wrap: anywhere; }
+
+.overview__activity { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(330px, 1fr); gap: var(--gap-col); }
+.overview__warnings { margin: -6px 0; padding: 0; list-style: none; font-size: var(--size-small); }
+.overview__warnings li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; overflow-wrap: anywhere; }
+.overview__warnings li + li { border-top: 1px solid var(--line); }
+.overview__when { display: block; font-size: var(--size-tiny); color: var(--ink-2); }
+
 @media (max-width: 1080px) {
-  .overview__system { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .overview__cell:nth-child(odd) { border-left: 0; }
-  .overview__cell:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .overview__top, .overview__activity { grid-template-columns: minmax(0, 1fr); }
+  .overview__console { min-height: 320px; }
+  .overview__strip { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .overview__dial { grid-column: span 2; }
+  .overview__dial:nth-child(n + 4) { grid-column: span 3; border-top: 1px solid var(--line); }
+  .overview__dial:nth-child(4) { padding-left: 0; border-left: 0; }
 }
-@media (max-width: 420px) { .overview__cell { padding: 12px 14px; } }
+@media (min-width: 821px) and (max-width: 1080px) {
+  .overview__checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; }
+  .overview__check:nth-child(2) { border-top: 0; }
+}
+@media (max-width: 600px) {
+  .overview__wide { display: none; }
+  .overview__console { margin: -16px calc(-1 * var(--gutter)) 0; border-radius: 0; min-height: 0; }
+  .overview__console-head { padding-inline: 16px; }
+  .overview__running { padding: 20px 16px; }
+  .overview__strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview__dial.overview__dial { grid-column: auto; padding: 12px 12px 14px; }
+  .overview__dial:nth-child(odd) { border-left: 0; padding-left: 0; }
+  .overview__dial:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .overview__dial:nth-child(4) { border-left: 1px solid var(--line); }
+  .overview__dial.overview__dial:nth-child(5) { grid-column: 1 / -1; }
+  .overview__dial:nth-child(odd).overview__dial { padding-left: 0; }
+}

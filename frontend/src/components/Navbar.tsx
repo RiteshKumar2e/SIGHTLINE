@@ -21,19 +21,30 @@ export function useDatabaseStatus(): { kind: StatusKind; text: string } {
     unavailable: { kind: "bad" as const, text: "Unavailable" }, "not configured": { kind: "bad" as const, text: "Not configured" } }[state];
 }
 
+/** One line about the running session, so it is visible from every page. */
+export function useMonitoringStatus(): { kind: StatusKind; text: string } {
+  const { status: y } = useSystem(), l = y?.live;
+  if (!y) return { kind: "off", text: "Unknown" };
+  if (!l) return { kind: "off", text: "Stopped" };
+  return l.paused ? { kind: "wait", text: "Paused" } : { kind: "good", text: l.source === "recording" ? "Test running" : "Running" };
+}
+
 export function Navbar({ onSignOut }: { onSignOut?: () => void }) {
-  const { pathname } = useLocation(), here = currentDestination(pathname), backend = useBackendStatus();
-  const deeper = here && here.to !== "/" && pathname !== here.to;
+  const { pathname } = useLocation(), here = currentDestination(pathname), backend = useBackendStatus(), database = useDatabaseStatus(), live = useMonitoringStatus();
+  const deeper = here && here.to !== "/" && pathname !== here.to, connected = useSystem().link === "connected";
   return (
     <header className="navbar">
-      <Link to="/" className="navbar__home" aria-label="SIGHTLINE, overview"><SightlineLogo /></Link>
+      <Link to="/" className="navbar__home" aria-label="SIGHTLINE, overview"><SightlineLogo variant="dark" /></Link>
       <nav className="navbar__crumbs" aria-label="Breadcrumb">
-        {deeper ? <><Link to={here.to}>{here.label}</Link><span className="navbar__slash" aria-hidden="true">/</span><span className="navbar__page" aria-current="page">Analysis</span></>
-          : <span className="navbar__page" aria-current="page">{here?.label ?? "Not found"}</span>}
+        {here && <><span className="navbar__group">{here.group}</span><span className="navbar__slash" aria-hidden="true">/</span></>}
+        {deeper ? <><Link to={here.to}>{here.label}</Link><span className="navbar__slash" aria-hidden="true">/</span><span className="navbar__page" aria-current="page">Session</span></>
+          : <span className="navbar__page" aria-current="page">{here?.label ?? "Information"}</span>}
       </nav>
       <div className="navbar__end">
-        <Status kind={backend.kind}>{backend.text}</Status>
-        {onSignOut && <button className="button--quiet" onClick={onSignOut}>Sign out</button>}
+        {connected && <span className="navbar__state navbar__state--wide"><span className="navbar__key">Monitoring</span><Status kind={live.kind}>{live.text}</Status></span>}
+        {connected && <span className="navbar__state navbar__state--wide"><span className="navbar__key">Database</span><Status kind={database.kind}>{database.text}</Status></span>}
+        <span className="navbar__state"><Status kind={backend.kind}>{backend.text}</Status></span>
+        {onSignOut && <button className="button--quiet navbar__out" onClick={onSignOut}>Sign out</button>}
       </div>
     </header>
   );

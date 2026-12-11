@@ -1,5 +1,5 @@
 .advice { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; align-items: end; }
-.advice__value { font: 700 64px/0.86 var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.advice__value { font: 700 72px/0.86 var(--sans); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .advice__unit { font-size: 16px; line-height: 1.3; }
 .advice__note { grid-column: 1 / -1; margin-top: 8px; font-size: var(--size-small); color: var(--ink-2); }
 .advice--fallback .advice__value { color: var(--ink-2); }
@@ -12,7 +12,8 @@
 .data-state--low { border-color: var(--amber-fill); background: var(--amber-tint); }
 .data-state--none { border-style: dashed; }
 
-.readings { border-top: 1px solid var(--ink); }
+.readings { border-top: var(--list-top); }
+.readings__row:last-child { border-bottom: 0; }
 .readings__row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; padding: 8px 0; border-bottom: 1px solid var(--line); }
 .readings__label { font-size: 15px; }
 .readings__value { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; }

@@ -146,5 +146,5 @@ export interface SystemStatus {
   models: { key: string; state: string }[];
   provider: string; last_frame: string | null; frames: number; problems: Record<string, number>;
   database: { state: "connecting" | "connected" | "unavailable" | "not configured"; message: string | null; schema: number | null; latency_ms: number | null };
-  live: { source: string; paused: boolean; analysed_fps: number | null } | null;
+  live: { source: string; paused: boolean; analysed_fps: number | null; latency_ms: number | null; received: number; skipped: number; failed: number } | null;
 }

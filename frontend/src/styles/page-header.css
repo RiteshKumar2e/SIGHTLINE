@@ -1,4 +1,4 @@
-.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s4) var(--s5); flex-wrap: wrap; margin-bottom: var(--s5); }
+.page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--s3) var(--s5); flex-wrap: wrap; margin-bottom: var(--s4); }
 .page-header__intro { margin-top: 4px; color: var(--ink-2); }
 .page-header__pick { width: min(360px, 100%); }
 .page-header__actions { display: flex; flex-wrap: wrap; gap: 10px; }

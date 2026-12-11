@@ -44,7 +44,7 @@ const CAMERA_PROBLEMS: Record<string, Problem> = {
   NotReadableError: { title: "The camera is in use", detail: "Another application may be holding it. Close that application and start again." },
   AbortError: { title: "The camera did not start", detail: "Start again. If this repeats, reconnect the camera." },
 };
-const why = (e: unknown): Problem => CAMERA_PROBLEMS[(e as Error).name] ?? { title: "The camera could not be opened", detail: (e as Error).message };
+export const cameraProblem = (e: unknown): Problem => CAMERA_PROBLEMS[(e as Error).name] ?? { title: "The camera could not be opened", detail: (e as Error).message };
 
 /**
  * One monitoring session: camera, capture, sending, results, reconnection and cleanup.
@@ -184,7 +184,7 @@ export class LiveMonitor {
         if (["NotAllowedError", "NotReadableError"].includes((e as Error).name)) break; // another request would fail the same way
       }
     }
-    if (mine === this.run) this.fail(why(last));
+    if (mine === this.run) this.fail(cameraProblem(last));
     return false;
   }
 

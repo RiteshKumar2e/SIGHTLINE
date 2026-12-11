@@ -70,9 +70,11 @@ export class LiveHub {
 
   constructor(private readonly ctx: Context) {}
 
-  get active(): { source: string; paused: boolean; analysed_fps: number | null } | null {
+  get active(): { source: string; paused: boolean; analysed_fps: number | null; latency_ms: number | null; received: number; skipped: number; failed: number } | null {
     const r = this.running
-    return r && { source: r.source, paused: r.session.paused, analysed_fps: r.session.metrics().analysed_fps }
+    if (!r) return null
+    const m = r.session.metrics()
+    return { source: r.source, paused: r.session.paused, analysed_fps: m.analysed_fps, latency_ms: m.spread.total?.p50 ?? null, received: m.received, skipped: m.skipped, failed: m.failed }
   }
 
   attach(socket: Client): void {

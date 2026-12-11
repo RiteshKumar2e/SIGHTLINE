@@ -1,15 +1,15 @@
 /* Overpass descends from Highway Gothic, the lettering used on road signs. Overpass Mono carries readings. */
 :root {
-  --paper: #f7f8f6;        /* page */
+  --paper: #f5f4ef;        /* page */
   --surface: #ffffff;      /* panels, header, sidebar, fields */
-  --sunken: #eef1ee;       /* hover, table stripes, wells */
-  --line: #dde2de;
-  --line-strong: #919b96;  /* field borders, 3:1 on white */
-  --ink: #1d2624;
-  --ink-2: #55605c;        /* 6.2:1 on paper */
+  --sunken: #edebe4;       /* hover, table stripes, wells */
+  --line: #dcdad0;
+  --line-strong: #898f88;  /* field borders, 3:1 on white */
+  --ink: #1b211f;
+  --ink-2: #545d58;        /* 6.2:1 on paper */
   --teal: #0f4a43;
   --teal-2: #17625a;
-  --teal-tint: #e2ece9;
+  --teal-tint: #e1ebe6;
   --green: #1d6b3c;
   --green-tint: #e5f0e8;
   --amber: #875200;        /* text and lines, 5.9:1 on paper */
@@ -20,6 +20,12 @@
   --red: #a31621;          /* critical risk and errors only */
   --red-2: #861019;
   --red-tint: #fbe9ea;
+  --rail: #0d2f29;         /* navigation */
+  --rail-2: #173f38;       /* hover */
+  --rail-3: #22534a;       /* current page */
+  --rail-line: #2a5048;
+  --rail-ink: #e8eeeb;
+  --rail-ink-2: #a9c0b8;   /* 7:1 on the rail */
   --stage: #141a19;        /* surround for road footage */
   --stage-2: #27302e;
   --stage-ink: #eef1ee;
@@ -36,12 +42,21 @@
   --mono: "Overpass Mono", Consolas, monospace;
 
   --navbar-h: 56px;
-  --sidebar-w: 224px;
-  --sidebar-w-small: 64px;
+  --sidebar-w: 232px;
+  --sidebar-w-small: 68px;
   --bottom-nav-h: 60px;
-  --content-max: 1360px;
-  --gutter: clamp(16px, 2.6vw, 40px);
-  --gap-col: clamp(20px, 2.4vw, 32px);
+  --content-max: 1560px;
+  --box-line: 1px solid var(--line);        /* frame of a free-standing block. A panel switches it off for what it holds. */
+  --box-pad: 24px 20px;
+  --dot-good: var(--green);                 /* status colours, lightened on dark surfaces */
+  --dot-bad: var(--red);
+  --text-bad: var(--red);
+  --good-on-dark: #6cc48d;
+  --bad-on-dark: #ff8a8a;
+  --text-bad-on-dark: #ffb4b4;
+  --list-top: 1px solid var(--line-strong);
+  --gutter: clamp(16px, 2.2vw, 32px);
+  --gap-col: clamp(16px, 1.6vw, 24px);
   --shade: rgb(20 26 25 / 0.5);
   --lift: 0 6px 24px rgb(20 26 25 / 0.16);
   --safe-bottom: env(safe-area-inset-bottom, 0px);

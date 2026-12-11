@@ -5,5 +5,5 @@
 .logo__word { fill: var(--logo-word); }
 .logo--small { height: 22px; }
 .logo--large { height: 46px; }
-.logo--dark { --logo-road: #8fbfb3; --logo-sight: #d9a441; --logo-word: #ffffff; }
+.logo--dark { --logo-road: #9cc9be; --logo-sight: #e0a94a; --logo-word: #ffffff; }
 .logo--mono { --logo-road: currentColor; --logo-sight: currentColor; --logo-word: currentColor; }

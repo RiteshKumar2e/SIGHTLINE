@@ -9,7 +9,7 @@ const WORST_FIRST: Severity[] = ["critical", "warning", "caution", "notice"];
 
 /** Everything the latest analysed frame supports, most important first. */
 export function LivePanel({ result, state }: { result: LiveResult | null; state: OutputState | null }) {
-  if (!result) return <div className="l-stack"><h2>Assessment</h2>
+  if (!result) return <div className="l-stack">
     {state && <DataState state={state}><p>There is no current result, so there is no speed advice.</p></DataState>}
     <p className="u-muted">Speed advice, detected hazards and their evidence appear here while monitoring runs. Earlier results are cleared when it stops.</p></div>;
   const f = result.frame, range = result.safe_range;

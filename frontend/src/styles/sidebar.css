@@ -1,15 +1,28 @@
-.sidebar { position: sticky; top: var(--navbar-h); height: calc(100vh - var(--navbar-h)); height: calc(100dvh - var(--navbar-h)); display: flex; flex-direction: column; padding: 16px 12px 12px; background: var(--surface); border-right: 1px solid var(--line); overflow-y: auto; }
+/* The rail is the one dark surface of the shell, so the brand stays present and the work area stays quiet. */
+.sidebar { position: sticky; top: 0; z-index: 4; height: 100vh; height: 100dvh; display: flex; flex-direction: column; background: var(--rail); color: var(--rail-ink); }
+.sidebar__home { display: flex; align-items: center; height: var(--navbar-h); padding: 0 20px; flex: none; border-bottom: 1px solid var(--rail-line); }
+.sidebar__home svg { height: 28px; }
+.sidebar__nav { flex: 1 1 auto; min-height: 0; padding: 12px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--rail-3) transparent; }
+.sidebar__group + .sidebar__group { margin-top: 14px; }
+.sidebar__heading { padding: 0 10px 4px; font-size: var(--size-tiny); font-weight: 600; color: var(--rail-ink-2); }
 .sidebar__list { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.sidebar__gap { margin-top: 14px; }
-.sidebar__link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 10px; border-radius: var(--radius); color: var(--ink); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
-.sidebar__link svg { color: var(--ink-2); }
-.sidebar__link:hover { background: var(--sunken); color: var(--ink); }
-.sidebar__link[aria-current="page"] { background: var(--teal-tint); color: var(--teal); }
-.sidebar__link[aria-current="page"] svg { color: var(--teal); }
-.sidebar__toggle.sidebar__toggle { margin-top: auto; justify-content: flex-start; gap: 12px; padding: 0 10px; border-color: transparent; background: none; color: var(--ink-2); font-size: var(--size-small); }
-.sidebar__toggle.sidebar__toggle:hover { background: var(--sunken); color: var(--ink); }
-.sidebar--small { overflow: visible; }
-.sidebar--small .sidebar__label { position: absolute; left: calc(100% + 8px); z-index: 4; padding: 6px 10px; border-radius: var(--radius); background: var(--ink); color: var(--on-dark); font-size: var(--size-small); white-space: nowrap; visibility: hidden; pointer-events: none; }
+.sidebar__link { position: relative; display: flex; align-items: center; gap: 12px; min-height: 38px; padding: 0 10px; border-radius: var(--radius); color: var(--rail-ink); font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.sidebar__link svg { color: var(--rail-ink-2); flex: none; }
+.sidebar__link:hover { background: var(--rail-2); color: var(--on-dark); }
+.sidebar__link[aria-current="page"] { background: var(--rail-3); color: var(--on-dark); }
+.sidebar__link[aria-current="page"] svg { color: var(--on-dark); }
+.sidebar__link[aria-current="page"]::before { content: ""; position: absolute; left: -12px; top: 7px; bottom: 7px; width: 3px; background: var(--amber-fill); }
+.sidebar__toggle.sidebar__toggle { flex: none; justify-content: flex-start; gap: 12px; margin: 8px 12px 12px; padding: 0 10px; border-color: transparent; background: none; color: var(--rail-ink-2); font-size: var(--size-small); }
+.sidebar__toggle.sidebar__toggle:hover { background: var(--rail-2); color: var(--on-dark); }
+.sidebar--small .sidebar__home { justify-content: center; padding: 0; }
+.sidebar--small .sidebar__nav { overflow: visible; }
+.sidebar--small .sidebar__heading { display: none; }
+.sidebar--small .sidebar__group + .sidebar__group { padding-top: 10px; margin-top: 10px; border-top: 1px solid var(--rail-line); }
+.sidebar--small .sidebar__label { position: absolute; left: calc(100% + 14px); z-index: 5; padding: 6px 10px; border-radius: var(--radius); background: var(--ink); color: var(--on-dark); font-size: var(--size-small); white-space: nowrap; visibility: hidden; pointer-events: none; }
 .sidebar--small .sidebar__toggle { position: relative; }
 .sidebar--small a:hover .sidebar__label, .sidebar--small a:focus-visible .sidebar__label,
 .sidebar--small button:hover .sidebar__label, .sidebar--small button:focus-visible .sidebar__label { visibility: visible; }
+@media (max-height: 640px) { /* short laptop windows keep every destination in view */
+  .sidebar__link { min-height: 34px; }
+  .sidebar__group + .sidebar__group { margin-top: 8px; }
+}

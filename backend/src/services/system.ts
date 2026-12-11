@@ -20,7 +20,7 @@ export interface SystemStatus {
   frames: number                    // analysed since the start
   problems: Record<string, number>  // warnings and errors since the start, by message
   database: DatabaseStatus
-  live: { source: string; paused: boolean; analysed_fps: number | null } | null
+  live: { source: string; paused: boolean; analysed_fps: number | null; latency_ms: number | null; received: number; skipped: number; failed: number } | null
 }
 
 const mb = (bytes: number): number => Math.round(bytes / 1048576)

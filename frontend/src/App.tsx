@@ -69,9 +69,10 @@ export function App() {
   const signOut = session.required ? () => { api.signOut().then(load, load); } : undefined;
   return <ToastProvider><SystemProvider>
     <a className="skip-link" href="#main">Skip to content</a>
-    <Navbar onSignOut={signOut} />
     <div className={`l-shell${sidebarCollapsed ? " l-shell--small" : ""}`}>
       <Sidebar />
+      <div className="l-work">
+      <Navbar onSignOut={signOut} />
       <main className="l-main" id="main" tabIndex={-1}>
         <Routes>
           <Route path="/" element={<Overview />} />
@@ -90,6 +91,7 @@ export function App() {
         </Routes>
         <Footer />
       </main>
+      </div>
     </div>
     <MobileNavigation onSignOut={signOut} />
     <CookieBanner />

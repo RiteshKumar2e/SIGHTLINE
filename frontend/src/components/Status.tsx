@@ -12,16 +12,16 @@ export const Loading = ({ children = "Loading" }: { children?: ReactNode }) =>
   <div className="loading" role="status"><span className="loading__bar" aria-hidden="true" />{children}</div>;
 
 /** Tab list with arrow-key movement. The panel is rendered by the caller with the same id. */
-export function Tabs<T extends string>({ tabs, at, onChange, label, id }: { tabs: readonly (readonly [T, string])[]; at: T; onChange: (t: T) => void; label: string; id: string }) {
+export function Tabs<T extends string>({ tabs, at, onChange, label, id, side }: { tabs: readonly (readonly [T, string])[]; at: T; onChange: (t: T) => void; label: string; id: string; side?: boolean }) {
   const move = (e: React.KeyboardEvent, i: number) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const step = { ArrowRight: 1, ArrowLeft: -1, ...(side && { ArrowDown: 1, ArrowUp: -1 }) }[e.key];
     if (!step) return;
     e.preventDefault();
     const next = tabs[(i + step + tabs.length) % tabs.length][0];
     onChange(next);
     document.getElementById(`${id}-${next}`)?.focus();
   };
-  return <div className="tabs" role="tablist" aria-label={label}>
+  return <div className={`tabs${side ? " tabs--side" : ""}`} role="tablist" aria-label={label}>
     {tabs.map(([k, name], i) => <button type="button" key={k} id={`${id}-${k}`} role="tab" className="tabs__tab" aria-selected={k === at} aria-controls={`${id}-panel`} tabIndex={k === at ? 0 : -1}
       onClick={() => onChange(k)} onKeyDown={(e) => move(e, i)}>{name}</button>)}
   </div>;

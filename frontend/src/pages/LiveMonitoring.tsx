@@ -7,7 +7,7 @@ import { Icon } from "../components/Icon";
 import { LivePanel } from "../components/LivePanel";
 import { Notice, SpeedMode } from "../components/Notice";
 import { NumberField } from "../components/NumberField";
-import { PageHeader } from "../components/PageHeader";
+import { Panel } from "../components/Panel";
 import { Reading, Readings } from "../components/Readings";
 import { RiskMark } from "../components/RiskMark";
 import { Status, Tabs, type StatusKind } from "../components/Status";
@@ -26,7 +26,7 @@ import { playAlert, prepareSound, soundState, watchSound } from "../utils/sound"
 
 const LATE_AFTER_MS = 2500;
 const RANK = { notice: 0, caution: 1, warning: 2, critical: 3 };
-const TABS = [["events", "Event timeline"], ["detections", "Detections"], ["performance", "Performance"]] as const;
+const TABS = [["events", "Event timeline"], ["detections", "Detections"], ["performance", "Performance"], ["session", "Session"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 const MODE_HELP: Record<Mode, string> = {
@@ -109,40 +109,85 @@ export function LiveMonitoring() {
     : system?.live ? "Monitoring is already running in another window or on another device."
     : !speedOk ? "Enter the hypothetical speed, or choose another speed source." : "";
 
+  const setup = <div className="live-monitoring__setup">
+    {!active && <fieldset><legend>Source</legend>
+      <label className="choice"><input type="radio" name="source" checked={source === "device"} onChange={() => setSource("device")} />Camera on this device</label>
+      <label className="choice"><input type="radio" name="source" checked={source === "recording"} disabled={!samples.data?.length} onChange={() => setSource("recording")} />
+        <span>Recorded test footage<span className="field__help"> {samples.data?.length === 0 ? "None installed. Run npm run samples in the backend folder." : "For trying the system indoors."}</span></span></label>
+    </fieldset>}
+    {!testing && <div><label htmlFor="camera" className="field__label">Camera</label>
+      <select id="camera" value={s.cameraId} disabled={s.phase === "starting"} onChange={(e) => void monitor.chooseCamera(e.target.value)}>
+        <option value="">Automatic, rear camera if present</option>{s.cameras.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>}
+    {testing && !active && <div><label htmlFor="sample" className="field__label">Recording</label>
+      <select id="sample" value={chosen} onChange={(e) => setSample(e.target.value)}>{samples.data?.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}</select></div>}
+    <div><label htmlFor="mode" className="field__label">Vehicle speed</label>
+      <select id="mode" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+        <option value="none">Not available</option><option value="sensor">Measured by this device (GPS)</option><option value="manual">Hypothetical, typed in</option></select>
+      <p className="field__help">{MODE_HELP[mode]}</p></div>
+    {mode === "manual" && <NumberField id="speed" label="Hypothetical speed" unit="km/h" min={0} max={200} value={speedText} onChange={setSpeedText} />}
+    {mode !== "none" && <div className="l-row"><SpeedMode source={mode} />{mode === "sensor" && active && <span className="u-small">{sensorText(s, now)}</span>}</div>}
+    <div className="live-monitoring__keep">
+      <label className="choice"><input type="checkbox" checked={prefs.record} disabled={active} onChange={(e) => setPreferences({ record: e.target.checked })} />
+        <span>Keep every analysed picture<span className="field__help"> Off by default. {prefs.history ? "A summary and the events are kept either way." : "Session history is off in Settings, so nothing else is kept."}</span></span></label>
+      <label className="choice"><input type="checkbox" checked={prefs.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />
+        <span>Sound for new warnings{prefs.sound && active && sound !== "ready" && <span className="field__help"> {sound === "blocked" ? "The browser is holding sound back. Switch this off and on again." : "This browser cannot play tones."}</span>}</span></label>
+    </div>
+  </div>;
+
+  const shown: Tab = tab === "session" && !active ? "events" : tab;
   const details = <>
-    <Tabs id="live" label="Monitoring details" tabs={TABS} at={tab} onChange={setTab} />
-    <div id="live-panel" role="tabpanel" aria-labelledby={`live-${tab}`} className="live-monitoring__tab">
-      {tab === "events" && <Events events={s.events} onClear={() => setAskClear(true)} />}
-      {tab === "detections" && <Detections result={fresh} />}
-      {tab === "performance" && <Performance s={s} fresh={fresh} />}
+    <Tabs id="live" label="Monitoring details" tabs={active ? TABS : TABS.filter(([k]) => k !== "session")} at={shown} onChange={setTab} />
+    <div id="live-panel" role="tabpanel" aria-labelledby={`live-${shown}`} className="live-monitoring__tab">
+      {shown === "events" && <Events events={s.events} onClear={() => setAskClear(true)} />}
+      {shown === "detections" && <Detections result={fresh} />}
+      {shown === "performance" && <Performance s={s} fresh={fresh} />}
+      {shown === "session" && setup}
     </div>
   </>;
 
   return <div className={`live-monitoring${active ? " live-monitoring--active" : ""}`}>
-    <PageHeader title="Live Monitoring" intro="Analyses the road in front of this device's camera. Pictures go to your own SIGHTLINE server and are not stored unless you choose to record.">
-      <div className="live-monitoring__states">
-        <Status kind={!testing && s.cameraOn ? "good" : "off"}>{testing ? "Test recording" : s.cameraOn ? "Camera on" : "Camera off"}</Status>
-        <span role="status"><Status kind={state.kind}>{state.text}</Status></span>
-      </div>
-    </PageHeader>
-
+    <h1 className="u-hidden">Live Monitoring</h1>
     <div className="live-monitoring__layout">
       <div className="live-monitoring__main">
-        {testing && <p className="live-monitoring__testing"><strong>Test mode.</strong> This is recorded footage, not the road in front of you.</p>}
-        <div className="live-monitoring__stage">
-          <video ref={monitor.attach} muted playsInline autoPlay aria-label="Camera preview"
-            className={`live-monitoring__video${still || !s.cameraOn ? " live-monitoring__video--hidden" : ""}`} />
-          {still && s.picture && <img className="live-monitoring__picture" src={s.picture} alt="Latest analysed frame" />}
-          {fresh && <Annotations frame={fresh.frame} />}
-          {active && <p className={`live-monitoring__badge${running ? " live-monitoring__badge--on" : ""}`}>
-            {running ? `${testing ? "Test running" : "Monitoring"}${s.startedAt ? `, ${duration((Date.now() - s.startedAt) / 1000)}` : ""}` : state.text}</p>}
-          {!s.picture && !s.cameraOn && <div className="live-monitoring__empty"><p>
-            {s.phase === "starting" && !testing ? "Waiting for the camera. Your browser may ask for permission."
-              : active ? "Waiting for the first analysed frame."
-              : testing ? "Choose a recording and start the test."
-              : "The camera is off. Fix the device behind the windscreen with a level, unobstructed view of the road."}</p></div>}
-          {active && !running && s.phase !== "starting" && <div className="live-monitoring__halt"><p><strong>{state.text}.</strong> The road is not being analysed.</p></div>}
-        </div>
+        <section className="live-monitoring__console" aria-label="Camera">
+          <div className="live-monitoring__hud">
+            <span role="status"><Status kind={state.kind}>{state.text}</Status></span>
+            {active && s.startedAt && <span className="live-monitoring__time">{duration((Date.now() - s.startedAt) / 1000)}</span>}
+            {testing ? <span className="live-monitoring__testing">Test footage, not the road ahead</span>
+              : <span className="live-monitoring__camera"><Status kind={s.cameraOn ? "good" : "off"}>{s.cameraOn ? "Camera on" : "Camera off"}</Status></span>}
+            {active && <span className="live-monitoring__stamp">{fresh ? `Frame of ${timeOfDay(fresh.captured_at)}` : "No current frame"}</span>}
+          </div>
+          <div className="live-monitoring__stage">
+            <video ref={monitor.attach} muted playsInline autoPlay aria-label="Camera preview"
+              className={`live-monitoring__video${still || !s.cameraOn ? " live-monitoring__video--hidden" : ""}`} />
+            {still && s.picture && <img className="live-monitoring__picture" src={s.picture} alt="Latest analysed frame" />}
+            {fresh && <Annotations frame={fresh.frame} />}
+            {!s.picture && !s.cameraOn && <div className="live-monitoring__empty">
+              {s.phase === "starting" && !testing ? <p>Waiting for the camera. Your browser may ask for permission.</p>
+                : active ? <p>Waiting for the first analysed frame.</p>
+                : testing ? <><p className="live-monitoring__empty-title">Ready for a test</p><p>The chosen recording is analysed as if it came from a camera.</p></>
+                : <><p className="live-monitoring__empty-title">The camera is off</p><p>Fix the device behind the windscreen with a level, unobstructed view of the road. Pictures go to your own SIGHTLINE server and are not stored unless you choose to keep them.</p></>}</div>}
+            {active && !running && s.phase !== "starting" && <div className="live-monitoring__halt"><p><strong>{state.text}.</strong> The road is not being analysed.</p></div>}
+          </div>
+          {active && <dl className="live-monitoring__figures">
+            <div><dt>Analysed</dt><dd>{num(fresh?.metrics.analysed_fps, 1)}{fresh?.metrics.analysed_fps != null && " fps"}</dd></div>
+            <div><dt>Inference</dt><dd>{num(fresh?.metrics.inference_ms)}{fresh && " ms"}</dd></div>
+            <div><dt>Delay to screen</dt><dd>{fresh && s.roundTrip !== null ? `${num(s.roundTrip / 1000, 1)} s` : "n/a"}</dd></div>
+            <div><dt>Skipped</dt><dd>{fresh ? `${fresh.metrics.skipped} of ${fresh.metrics.received}` : "n/a"}</dd></div>
+          </dl>}
+          <div className="live-monitoring__controls">
+            {!active ? <button className="button--primary live-monitoring__start" disabled={!!cannot || (testing && !chosen)} onClick={begin}><Icon name="play" />{testing ? "Start test" : "Start monitoring"}</button> : <>
+              {s.phase === "paused" ? <button className="button--primary" onClick={() => void monitor.resume()}><Icon name="play" />Resume</button>
+                : <button className="live-monitoring__key" disabled={!running} onClick={() => void monitor.pause()}><Icon name="pause" />Pause</button>}
+              <button className="live-monitoring__key live-monitoring__stop" onClick={() => void monitor.stop()}><Icon name="stop" />Stop</button></>}
+            {!testing && s.cameras.length > 1 && <button className="live-monitoring__key" disabled={s.phase === "starting"} onClick={() => void monitor.flip()} aria-label="Switch camera">
+              <Icon name="flip" /><span className="live-monitoring__wide">Switch camera</span></button>}
+            {active && !testing && !phone && <div role="group" aria-label="Preview" className="live-monitoring__views">
+              <button className="live-monitoring__key" aria-pressed={view === "analysed"} onClick={() => setView("analysed")} title="The exact frame each result belongs to">Analysed frame</button>
+              <button className="live-monitoring__key" aria-pressed={view === "live"} onClick={() => setView("live")} title="Moving picture. The markings trail behind it">Live picture</button></div>}
+            {phone && active && <button className="live-monitoring__key" aria-haspopup="dialog" onClick={() => setSheet(true)}>Details</button>}
+          </div>
+        </section>
 
         {phone && active && <div className="live-monitoring__glance">
           {fresh ? <>{fresh.frame.recommended_speed.value === null ? <p><strong>No speed advice</strong><br /><span className="u-small u-muted">{STATE[fresh.frame.state]}</span></p>
@@ -150,59 +195,21 @@ export function LiveMonitoring() {
               <span>{fresh.safe_range ? "recommended maximum" : "held from the last clear view"}, {STATE[fresh.frame.state].toLowerCase()}</span></p>}<RiskMark risk={fresh.frame.risk} /></>
             : <p className="u-muted">{state.text}</p>}
         </div>}
-
-        <div className="live-monitoring__controls">
-          {!active ? <button className="button--primary live-monitoring__start" disabled={!!cannot || (testing && !chosen)} onClick={begin}><Icon name="play" />{testing ? "Start test" : "Start monitoring"}</button> : <>
-            {s.phase === "paused" ? <button className="button--primary" onClick={() => void monitor.resume()}><Icon name="play" />Resume</button>
-              : <button disabled={!running} onClick={() => void monitor.pause()}><Icon name="pause" />Pause</button>}
-            <button className="button--danger" onClick={() => void monitor.stop()}><Icon name="stop" />Stop</button></>}
-          {!testing && s.cameras.length > 1 && <button disabled={s.phase === "starting"} onClick={() => void monitor.flip()} aria-label="Switch camera">
-            <Icon name="flip" /><span className="live-monitoring__wide">Switch camera</span></button>}
-          {phone && active && <button aria-haspopup="dialog" onClick={() => setSheet(true)}>Details</button>}
-        </div>
         {cannot && <p className="u-muted u-small">{cannot}</p>}
-        {system?.database.message && (prefs.history || prefs.record) && <Notice warn small title={fresh?.history === "waiting" ? "Results are waiting for the database" : "This session is not being saved"}><p>{system.database.message}</p></Notice>}
         {s.problem && <Notice bad title={s.problem.title}><p>{s.problem.detail}</p></Notice>}
-
-        {active && !testing && <div className="live-monitoring__options">
-          <div role="group" aria-label="Preview" className="live-monitoring__views">
-            <button aria-pressed={view === "analysed"} onClick={() => setView("analysed")}>Analysed frame</button>
-            <button aria-pressed={view === "live"} onClick={() => setView("live")}>Live picture</button></div>
-          <p className="u-small u-muted">{view === "analysed" ? `The exact frame each result belongs to${s.roundTrip ? `, ${num(s.roundTrip / 1000, 1)} s after capture` : ""}.`
-            : `Markings trail the moving picture${s.roundTrip ? ` by about ${num(s.roundTrip / 1000, 1)} s` : ""}.`}</p>
-        </div>}
-
-        <div className="live-monitoring__setup l-panel">
-          {!active && <fieldset><legend>Source</legend>
-            <label className="choice"><input type="radio" name="source" checked={source === "device"} onChange={() => setSource("device")} />Camera on this device</label>
-            <label className="choice"><input type="radio" name="source" checked={source === "recording"} disabled={!samples.data?.length} onChange={() => setSource("recording")} />
-              <span>Recorded test footage<span className="field__help"> {samples.data?.length === 0 ? "None installed. Run npm run samples in the backend folder." : "For trying the system indoors."}</span></span></label>
-          </fieldset>}
-          <div className="fields">
-            {!testing && <div><label htmlFor="camera" className="field__label">Camera</label>
-              <select id="camera" value={s.cameraId} disabled={s.phase === "starting"} onChange={(e) => void monitor.chooseCamera(e.target.value)}>
-                <option value="">Automatic, rear camera if present</option>{s.cameras.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}</select></div>}
-            {testing && !active && <div><label htmlFor="sample" className="field__label">Recording</label>
-              <select id="sample" value={chosen} onChange={(e) => setSample(e.target.value)}>{samples.data?.map((x) => <option key={x.key} value={x.key}>{x.title}</option>)}</select></div>}
-            <div><label htmlFor="mode" className="field__label">Vehicle speed</label>
-              <select id="mode" value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
-                <option value="none">Not available</option><option value="sensor">Measured by this device (GPS)</option><option value="manual">Hypothetical, typed in</option></select>
-              <p className="field__help">{MODE_HELP[mode]}</p></div>
-            {mode === "manual" && <NumberField id="speed" label="Hypothetical speed" unit="km/h" min={0} max={200} value={speedText} onChange={setSpeedText} />}
-          </div>
-          <div className="l-row"><SpeedMode source={mode} />{mode === "sensor" && active && <span className="u-small">{sensorText(s, now)}</span>}</div>
-          <div>
-            <label className="choice"><input type="checkbox" checked={prefs.record} disabled={active} onChange={(e) => setPreferences({ record: e.target.checked })} />
-              <span>Keep every analysed picture<span className="field__help"> Off by default. {prefs.history ? "A summary and the events are kept either way." : "Session history is off in Settings, so nothing else is kept."}</span></span></label>
-            <label className="choice"><input type="checkbox" checked={prefs.sound} onChange={(e) => { if (e.target.checked) prepareSound(); setPreferences({ sound: e.target.checked }); }} />
-              <span>Sound for new warnings{prefs.sound && active && sound !== "ready" && <span className="field__help"> {sound === "blocked" ? "The browser is holding sound back. Switch this off and on again." : "This browser cannot play tones."}</span>}</span></label>
-          </div>
-        </div>
-        {!(phone && active) && <section>{details}</section>}
+        {system?.database.message && (prefs.history || prefs.record) && <Notice warn small title={fresh?.history === "waiting" ? "Results are waiting for the database" : "This session is not being saved"}><p>{system.database.message}</p></Notice>}
+        {active && view === "live" && !testing && <p className="u-small u-muted">Markings trail the moving picture{s.roundTrip ? ` by about ${num(s.roundTrip / 1000, 1)} s` : ""}. Choose the analysed frame to see them in place.</p>}
+        {phone && !active && <Panel title="Session setup">{setup}</Panel>}
+        {!(phone && active) && (active || s.events.length > 0) && <section className="live-monitoring__details" aria-label="Session details">{details}</section>}
+        {!active && !s.events.length && <section className="live-monitoring__before"><h2>Before you start</h2><ul>
+          <li>Enter the height of the camera and its angle in <Link to="/settings">Settings</Link>. Distances depend on both.</li>
+          <li>Keep this page open and in front. Monitoring stops when you leave it and is held while it is in the background.</li>
+          <li>Set it up when parked, or let a passenger use it. Do not operate this page while driving.</li></ul></section>}
       </div>
-      {!phone && <aside className="l-panel" aria-label="Assessment"><LivePanel result={fresh} state={noResult} /></aside>}
+      {!phone && (active ? <Panel title="Assessment" className="live-monitoring__side"><LivePanel result={fresh} state={noResult} /></Panel>
+        : <Panel title="Session setup" className="live-monitoring__side">{setup}</Panel>)}
     </div>
-    <p className="live-monitoring__safety">Do not operate this page while driving. Set it up when parked, or let a passenger use it. Distances and speeds are estimates from one camera.</p>
+    {active && <p className="live-monitoring__safety">Do not operate this page while driving. Distances and speeds are estimates from one camera.</p>}
 
     <Sheet open={sheet} title="Details" onClose={() => setSheet(false)}><div className="l-stack"><LivePanel result={fresh} state={noResult} />{details}</div></Sheet>
     <ConfirmDialog open={askClear} title="Clear finished events?" text="Events that have ended are removed from this list. Saved sessions are not affected." action="Clear events"

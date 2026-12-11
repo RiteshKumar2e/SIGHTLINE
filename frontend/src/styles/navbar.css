@@ -1,8 +1,14 @@
-.navbar { display: flex; align-items: center; gap: var(--s4); height: calc(var(--navbar-h) + var(--safe-top)); padding: var(--safe-top) calc(20px + var(--safe-right)) 0 calc(20px + var(--safe-left)); background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
-.navbar__home { display: block; padding: 8px 0; width: calc(var(--sidebar-w) - 36px); flex: none; }
+.navbar { display: flex; align-items: center; gap: var(--s4); height: var(--navbar-h); padding: 0 var(--gutter); background: var(--surface); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 3; }
+.navbar__home { display: none; flex: none; } /* phones only, the rail carries the logo elsewhere */
+.navbar__home svg { height: 24px; }
 .navbar__crumbs { display: flex; gap: 8px; align-items: baseline; min-width: 0; font-size: 15px; white-space: nowrap; }
 .navbar__crumbs a { color: var(--ink-2); text-decoration: none; }
 .navbar__crumbs a:hover { color: var(--ink); text-decoration: underline; }
+.navbar__group { color: var(--ink-2); }
 .navbar__slash { color: var(--line-strong); }
 .navbar__page { font-weight: 600; overflow: hidden; text-overflow: ellipsis; }
-.navbar__end { display: flex; align-items: center; gap: var(--s4); margin-left: auto; }
+.navbar__end { display: flex; align-items: center; margin-left: auto; }
+.navbar__state { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; white-space: nowrap; }
+.navbar__state + .navbar__state { border-left: 1px solid var(--line); }
+.navbar__state:last-child { padding-right: 0; }
+.navbar__key { font-size: var(--size-small); color: var(--ink-2); }
