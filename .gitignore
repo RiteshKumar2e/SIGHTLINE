@@ -46,3 +46,9 @@ logs/
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Demo video and voice recordings (kept local, not in the repository)
+*.mp4
+*.wav
+*.m4a
+voice/
