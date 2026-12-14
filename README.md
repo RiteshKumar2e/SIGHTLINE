@@ -12,11 +12,11 @@ and works out the highest speed from which a vehicle could still stop.
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178c6)
 ![CPU only](https://img.shields.io/badge/inference-CPU%20only%2C%20no%20GPU-555)
 ![Android](https://img.shields.io/badge/Android-offline%20app-3ddc84)
-![Status](https://img.shields.io/badge/status-research%20prototype-c77700)
+![Status](https://img.shields.io/badge/status-working%20PoC-c77700)
 
-**Road Safety Hackathon 2027 · Safer Speeds on Rural Roads and Highways · Team RoverX**
+**Road Safety Hackathon 2027 · Team RoverX**
 
-[How it works](#how-it-works) · [Results](#results) · [Quick start](#quick-start) · [Phone and Android](#phone-and-android) · [Documentation](#documentation)
+[Demo video](#7-demo-video-and-pitch-deck) · [Pitch deck](#7-demo-video-and-pitch-deck) · [Setup and run](#4-setup-and-run) · [Results](#6-results)
 
 </div>
 
@@ -32,35 +32,28 @@ and works out the highest speed from which a vehicle could still stop.
 > in 72 % of frames where 90 % was intended. It has not been validated on Indian roads. Do not use it to choose a
 > speed while driving.
 
-## The problem
+## 1. Theme and problem
 
-A speed limit is the same at noon and in fog. On rural roads, bends, crests, roadside vegetation and darkness often
-leave less visible road than a vehicle needs to stop, even at a legal speed. Road engineers have no cheap way to find
-those stretches before a crash shows them.
+**Theme:** Safer Speeds on Rural Roads and Highways.
 
-SIGHTLINE puts the two numbers side by side: the speed on the board, and the speed the visible road supports.
+In 2024, rural areas had 70.8 % of India's road deaths, and over-speeding was linked to about 70 % of crashes. A speed
+limit is the same at noon and in fog, but bends, crests, roadside vegetation and darkness often leave less visible
+road than a vehicle needs to stop, even at a legal speed. Road engineers have no cheap way to find those stretches
+before a crash shows them.
 
-## How it works
+**Who gets hurt:** vehicle occupants, two-wheeler riders and pedestrians met beyond a bend, at night or in fog, on
+two-lane rural roads and highways.
 
-```mermaid
-flowchart LR
-  cam[Camera or video] --> seg[Road, lanes, objects]
-  seg --> dist[Clear distance and bend]
-  dist --> margin[Margin for error]
-  margin --> speed[Highest speed that can still stop]
-  speed --> risk[Risk, events, report]
-  margin -. evidence too weak .-> none[No number]
-```
+## 2. Solution overview
 
-1. **See.** On-device networks find the drivable road, the lane lines and the objects in each frame.
-2. **Measure.** The far edge of clear road is turned into a distance from the camera height and angle.
-3. **Doubt.** A conformal margin, calibrated on measured errors, shortens that distance to a conservative value.
-4. **Decide.** The stopping-sight-distance formula of IRC 66 and IRC 73 turns the credited distance into a speed.
-5. **Say so.** When the road is unclear or the evidence is weak, SIGHTLINE gives no number instead of a guess.
+SIGHTLINE puts two numbers side by side: the speed on the board, and the speed the visible road supports. A phone or
+laptop camera behind the windscreen records the road. For every frame SIGHTLINE estimates the clear distance ahead,
+takes off a margin for its own error, and turns what is left into the highest speed from which a vehicle could still
+stop. When the evidence is too weak, it gives no number instead of a guess.
 
-The formula and every constant are in [docs/SAFE_SPEED_METHODOLOGY.md](docs/SAFE_SPEED_METHODOLOGY.md).
-
-## Features
+**Who uses it:** district road engineers during road safety inspections. A passenger records a road, the engineer
+checks the stretches where the visible road does not support the posted speed, and fixes them: cut a hedge, add a sign
+or delineator, or lower the limit.
 
 <table>
 <tr>
@@ -80,40 +73,56 @@ Pictures never leave the device, and live monitoring works without a database or
 </tr>
 </table>
 
-<sub>Screenshots use a clip from the KITTI dataset (Geiger et al., CC BY-NC-SA 3.0), recorded on the test server with an in-memory database.</sub>
+<sub>Screenshots use a clip from the KITTI dataset (Geiger et al., CC BY-NC-SA 3.0), recorded on a test server with an in-memory database.</sub>
 
-## Results
+**What is new:** existing tools either show the posted limit or estimate a distance and trust it. SIGHTLINE counts its
+own distance error before it gives a speed, and it is allowed to stay silent.
 
-Measured on the KITTI recordings, which have laser-scanned reference distances. Full method and tables in
-[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md).
+## 3. How it works
 
-| Measure | Result |
+```mermaid
+flowchart LR
+  cam[Camera or video] --> seg[Road, lanes, objects]
+  seg --> dist[Clear distance and bend]
+  dist --> margin[Margin for error]
+  margin --> speed[Highest speed that can still stop]
+  speed --> risk[Risk, events, report]
+  margin -. evidence too weak .-> none[No number]
+```
+
+1. **See.** On-device networks find the drivable road, the lane lines and the objects in each frame.
+2. **Measure.** The far edge of clear road is turned into a distance from the camera height and angle.
+3. **Doubt.** A conformal margin, calibrated on measured errors, shortens that distance to a conservative value.
+4. **Decide.** The stopping-sight-distance formula of IRC 66 and IRC 73 turns the credited distance into a speed:
+   `d = v·t + v² / (2·g·(μ + G))`, with reaction time t = 2.5 s and friction μ from 0.40 to 0.35.
+5. **Say so.** When the road is unclear or the evidence is weak, SIGHTLINE gives no number.
+
+| Component | Technology |
 |---|---|
-| Margin held, target 90 %, unseen recordings | **71.9 %** (95 % interval 56.9 to 83.8 %) |
-| Margin held, first test with cross-calibration | 87.1 % |
-| Held under 25 m / beyond 45 m | 86 % / 53 % |
-| Processing time per frame, AMD Ryzen 3 3200U | about 200 ms (benchmark median) |
-| Graphics card needed | none |
+| Inference | ONNX Runtime on the CPU: YOLOP (road and lanes), YOLOX (objects), Depth Anything V2 small (optional cross-check) |
+| Server (`backend/`) | Node.js, TypeScript, Express, Socket.IO, OpenCV.js, sharp, ffmpeg, PDFKit, Zod |
+| Interface (`frontend/`) | React, React Router, Vite, TypeScript |
+| Android app (`mobile-app/`) | Kotlin and Jetpack Compose, the same method on the phone, no internet permission |
+| Storage | Turso (libSQL). Results only, never pictures |
+| Experiments (`experiments/`) | Python scripts that calibrate the margin and repeat every result below |
 
-The margin missed its target. We report that instead of hiding it, and it is why SIGHTLINE is a survey tool today.
-What is and is not new: [research/NOVELTY_ASSESSMENT.md](research/NOVELTY_ASSESSMENT.md).
+## 4. Setup and run
 
-## Quick start
-
-**You need** Node.js 20.11 or newer, a current Chrome or Edge, about 1 GB of disk and, for history, a free
-[Turso](https://turso.tech) database. No graphics card and no Python.
+**You need** Node.js 20.11 or newer, a current Chrome or Edge, and about 1 GB of disk. No graphics card and no
+Python. Commands are for Windows PowerShell and work the same in other shells.
 
 ```powershell
 npm run setup                                   # packages, networks (checksums verified), samples, build
 Copy-Item backend/.env.example backend/.env     # skip if backend/.env exists
-npm start                                       # http://localhost:8000
+npm start                                       # open http://localhost:8000
 ```
 
-Then open **Live Monitoring**, choose **Recorded test footage** and press Start. This works without a camera and
-without a database.
+**First run:** open **Live Monitoring**, choose **Recorded test footage** and press Start. This works without a camera
+and without a database. In the submitted ZIP the networks and two sample clips are already included, so setup only
+checks them. From GitHub, setup downloads them.
 
 <details>
-<summary><b>Connect the Turso database</b> (for history, Video Inspection and Reports)</summary>
+<summary><b>History, Video Inspection and Reports</b> (free Turso database)</summary>
 
 ```powershell
 turso db create sightline
@@ -121,16 +130,43 @@ turso db show sightline --url                   # TURSO_DATABASE_URL
 turso db tokens create sightline                # TURSO_AUTH_TOKEN
 ```
 
-Put both values in `backend/.env` and restart. Tables are created at the first start. Without these values the app
-still starts, live monitoring works, and every page that needs history says what is missing.
+Put both values in `backend/.env` and restart. Tables are created at the first start. Without them the app still
+starts, live monitoring works, and every page that needs history says what is missing.
 
 </details>
 
 <details>
-<summary><b>Add the KITTI demonstration clip</b></summary>
+<summary><b>Phone as the camera</b></summary>
 
-`npm run setup` installs a mountain clip and a night clip. The KITTI clip is not redistributed here because of its
-non-commercial licence. With Python and ffmpeg you can add it yourself:
+Phones allow the camera only over HTTPS, so this command makes a certificate for your network and prints an address and
+an access key:
+
+```powershell
+npm run start:phone                             # https://<laptop address>:8443
+```
+
+Open the address on the phone, accept the certificate warning and sign in. Both devices need the same Wi-Fi. Fix the
+phone level behind the windscreen, set the lens height in Settings, and let a passenger operate it.
+
+</details>
+
+<details>
+<summary><b>Android app</b></summary>
+
+`mobile-app/` runs the same method on the phone itself, with no laptop and no internet permission, and stores no
+pictures. It has been tested in the emulator, not yet on a real phone. Building needs JDK 17 and the Android SDK:
+
+```powershell
+cd mobile-app
+.\gradlew.bat :app:assembleRelease              # app/build/outputs/apk/release/app-release.apk
+```
+
+</details>
+
+<details>
+<summary><b>Add the KITTI clip used in the demo</b></summary>
+
+The KITTI clip is not redistributed because of its non-commercial licence. With Python and ffmpeg you can add it:
 
 ```powershell
 pip install -r experiments/requirements.txt
@@ -140,42 +176,8 @@ python experiments/tools/make_kitti_sample.py
 
 </details>
 
-## Phone and Android
-
-**Phone as the camera.** Phones allow the camera only over HTTPS, so this command makes a certificate for your network
-and prints an address and an access key:
-
-```powershell
-npm run start:phone                             # https://<laptop address>:8443
-```
-
-Open the address on the phone, accept the certificate warning and sign in. Both devices need the same Wi-Fi. Fix the
-phone level behind the windscreen, set the lens height in Settings, and let a passenger operate it.
-
-**Android app.** [mobile-app/](mobile-app/) runs the same method on the phone itself, with no laptop and no internet
-permission, and stores no pictures. It has been tested in the emulator, not yet on a real phone. Building needs JDK 17
-and the Android SDK:
-
-```powershell
-cd mobile-app
-.\gradlew.bat :app:assembleRelease              # app/build/outputs/apk/release/app-release.apk
-```
-
-Installation, limits and tests: [mobile-app/README.md](mobile-app/README.md).
-
-## Built with
-
-| Part | Technology |
-|---|---|
-| Inference | ONNX Runtime on the CPU: YOLOP (road and lanes), YOLOX (objects), Depth Anything V2 small (optional cross-check) |
-| Server | Node.js, TypeScript, Express, Socket.IO, OpenCV.js, sharp, ffmpeg, PDFKit, Zod |
-| Interface | React, React Router, Vite, TypeScript |
-| Storage | Turso (libSQL). Results only, never pictures |
-| Mobile | Kotlin Android app, fully offline |
-
-Licences and checksums of every network: [docs/MODELS.md](docs/MODELS.md).
-
-## Develop and test
+<details>
+<summary><b>Develop, test and troubleshoot</b></summary>
 
 | Command | Purpose |
 |---|---|
@@ -185,60 +187,80 @@ Licences and checksums of every network: [docs/MODELS.md](docs/MODELS.md).
 | `npm --prefix backend run models` | Download the networks again and verify them |
 | `npm --prefix backend run bench` | Speed of the networks on this machine |
 
-Repeating the experiments needs Python and the KITTI recordings. The steps are in
-[docs/EXPERIMENTS.md](docs/EXPERIMENTS.md#repeat).
-
-<details>
-<summary><b>Troubleshooting</b></summary>
-
 | What you see | What to do |
 |---|---|
 | Turso is not configured | Set both values in `backend/.env` and restart |
-| The package @libsql/client is not installed | Run `npm install` in `backend` |
 | Turso refused the access token | Create a new token, replace it in `backend/.env`, restart |
 | Port 8000 is already in use | Close the other program, or set `SIGHTLINE_PORT` |
 | A model is missing or damaged | Run `npm --prefix backend run models` |
 | This page cannot use the camera | Use `localhost`, or `npm run start:phone` for a phone |
-| Camera is busy | Close other programs that use it, then start again |
 | Results arrive late | Choose a smaller frame height or the fast networks in Settings |
 
 </details>
 
-## Limitations
+## 5. Data and models
 
-- No network was trained on Indian roads. There is no class for auto-rickshaws, tractors, carts or potholes.
-- On a mountain road in Uttarakhand the road network found no usable road, so SIGHTLINE gave no advice there.
-- Friction is a declared scenario. A camera cannot measure it.
-- The margin held in 72 % of frames, not the intended 90 %, and fell further beyond 45 m.
+| Item | Used for | Licence |
+|---|---|---|
+| KITTI raw recordings (Geiger et al.) | Calibration and test, with laser-scanned reference distances and GPS speed | CC BY-NC-SA 3.0 |
+| Mountain bend, Uttarakhand (Shyamal, Wikimedia Commons) | Indian hill road, refusal test | CC0 |
+| Night fog, dashcam (Renato Lozinšek, Wikimedia Commons) | Night and fog, refusal test | CC BY 3.0 |
+| YOLOP, trained on BDD100K | Road and lane lines | MIT |
+| YOLOX tiny and nano, trained on COCO | People, animals, two-wheelers, vehicles | Apache-2.0 |
+| Depth Anything V2 small | Optional depth cross-check | Apache-2.0 |
+| IRC 66-1976, IRC 73-2023 | Reaction time, friction, stopping sight distance | Indian Roads Congress |
 
-Full list: [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md).
+No network was trained by us and no weight was changed. Equipment for a survey: a phone with a holder, a common
+laptop and one laser rangefinder for checking. No roadside hardware and no graphics card.
 
-## Roadmap
+## 6. Results
 
-- Measure 30 road sections in three districts against laser or survey distances.
-- Recalibrate the margin on Indian roads and publish the result, whatever it is.
-- Test the Android app on real phones in moving vehicles.
+Tested on KITTI recordings, which have laser-scanned reference distances. 11 recordings were kept back until the
+method was final and tested once.
 
-The field plan is in [docs/PILOT_PLAN.md](docs/PILOT_PLAN.md).
-
-## Documentation
-
-| Start here | Then |
+| Test | Result |
 |---|---|
-| [Architecture](docs/ARCHITECTURE.md) | [API](docs/API.md) · [Database](docs/DATABASE.md) · [Networks](docs/MODELS.md) |
-| [Safe speed method](docs/SAFE_SPEED_METHODOLOGY.md) | [Uncertainty model](docs/UNCERTAINTY_MODEL.md) · [Algorithm](docs/ALGORITHM.md) |
-| [Experiments](docs/EXPERIMENTS.md) | [Datasets](docs/DATASETS.md) · [Test results](docs/TEST_RESULTS.md) |
-| [Known limitations](docs/KNOWN_LIMITATIONS.md) | [Safety case](docs/SAFETY_CASE.md) · [Security](docs/SECURITY_THREAT_MODEL.md) |
+| Margin held, target 90 %, unseen recordings | **71.9 %** (95 % interval 56.9 to 83.8 %). Target missed |
+| Margin held, first test with cross-calibration | 87.1 % |
+| Held under 25 m / beyond 45 m | 86 % / 53 % |
+| Unsafe speeds found, 140 frames with known speed | 51.4 %, against 5.7 % for a fixed 50 km/h limit |
+| Safe speeds wrongly flagged | 59.0 %. Too many false alarms for a driver warning |
+| Vehicles found by the object network | 80.0 % (776 labels) |
+| Processing time per frame, AMD Ryzen 3 3200U laptop | about 200 ms, 2 to 4 pictures a second |
 
-Prior work is in [research/](research/), and the competition material in [submission/](submission/).
+**Where it fails today**
 
-## Team
+- **India:** no measured test on Indian roads yet. On the Uttarakhand mountain clip the road network found no usable
+  road, so SIGHTLINE gave no advice there.
+- **Fog, night, rain:** advice was raised in 14 to 29 % of accepted frames in synthetic weather.
+- **People:** 8 of 27 pedestrians and 16 of 42 cyclists were found.
+- **Bends and crests:** sharp bends look gentler, and the ground is assumed flat.
+- **Friction** is a declared scenario. A camera cannot measure it.
 
-**RoverX** · Ritesh Kumar
+Because the margin missed its target, SIGHTLINE is a survey tool today, not a driver aid.
+
+**Next:** an 8-week pilot on 30 road sections of about 2 km in three districts, measured with a laser rangefinder.
+20 sections for adjusting, 10 sealed for one final test. It succeeds if the trusted distance holds in at least 90 % of
+positions on 9 of the 10 sealed sections. Running cost after the pilot is mainly staff time and travel.
+
+## 7. Demo video and pitch deck
+
+| | Link |
+|---|---|
+| Demo video, 1 minute 57 seconds | **[Watch on Google Drive](DEMO_VIDEO_LINK)** |
+| Pitch deck, 10 slides (PDF) | **[Open the PDF](https://github.com/RiteshKumar2e/SIGHTLINE/blob/main/submission/SIGHTLINE_Pitch_Deck.pdf)** |
+| Source code | [github.com/RiteshKumar2e/SIGHTLINE](https://github.com/RiteshKumar2e/SIGHTLINE) |
+
+## 8. Team
+
+**Team RoverX**
+
+| Member | Built |
+|---|---|
+| Ritesh Kumar | TEAM_ROLES |
 
 ## Licence and credits
 
-The code is under the [MIT licence](LICENSE). The networks and recordings keep their own licences:
-YOLOP (MIT), YOLOX (Apache-2.0), Depth Anything V2 small (Apache-2.0), KITTI (CC BY-NC-SA 3.0). Details in
-[docs/MODELS.md](docs/MODELS.md) and [docs/DATASETS.md](docs/DATASETS.md). Speed formula constants from IRC 66-1976
-and IRC 73-2023.
+The code is under the [MIT licence](LICENSE). The networks and recordings keep their own licences, listed in section 5.
+Accident figures are from the brief of the Road Safety Hackathon 2027. Software: ONNX Runtime, OpenCV, React,
+Node.js, Kotlin and Jetpack Compose.
