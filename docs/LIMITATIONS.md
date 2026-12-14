@@ -1,3 +1,0 @@
-# Limitations
-
-See [KNOWN_LIMITATIONS.md](KNOWN_LIMITATIONS.md).
