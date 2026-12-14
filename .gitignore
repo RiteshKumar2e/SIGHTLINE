@@ -52,3 +52,13 @@ desktop.ini
 *.wav
 *.m4a
 voice/
+
+# Keep the repository to the main project: notes, reports and submission files stay local
+*.md
+!/README.md
+docs/
+research/
+submission/
+voice/
+graph.json
+graph.html

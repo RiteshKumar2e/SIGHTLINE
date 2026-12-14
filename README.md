@@ -23,7 +23,7 @@ and works out the highest speed from which a vehicle could still stop.
 <br>
 
 <p align="center">
-  <img src="docs/images/inspection.jpg" alt="Video Inspection: the original frame and the annotated frame side by side, with a recommended maximum of 32 km/h against a vehicle speed of 63 km/h" width="100%">
+  <img src=".github/assets/inspection.jpg" alt="Video Inspection: the original frame and the annotated frame side by side, with a recommended maximum of 32 km/h against a vehicle speed of 63 km/h" width="100%">
   <br><sub>Video Inspection on a recorded rural road. The camera sees about 62 m of clear road. After the uncertainty margin it credits 37 m, which supports 32 km/h. The car was doing 63 km/h.</sub>
 </p>
 
@@ -57,15 +57,15 @@ or delineator, or lower the limit.
 
 <table>
 <tr>
-<td width="50%"><img src="docs/images/overview.jpg" alt="Overview page"><br><b>Live monitoring</b><br>Laptop or phone camera, with road, lanes, vehicle path and tracked objects drawn on the exact frame each result belongs to. Runs on the processor, no GPU.</td>
-<td width="50%"><img src="docs/images/risk.jpg" alt="Risk Analysis page"><br><b>Risk analysis</b><br>Events with a start and an end, the limiting factor behind each warning, and short warning tones.</td>
+<td width="50%"><img src=".github/assets/overview.jpg" alt="Overview page"><br><b>Live monitoring</b><br>Laptop or phone camera, with road, lanes, vehicle path and tracked objects drawn on the exact frame each result belongs to. Runs on the processor, no GPU.</td>
+<td width="50%"><img src=".github/assets/risk.jpg" alt="Risk Analysis page"><br><b>Risk analysis</b><br>Events with a start and an end, the limiting factor behind each warning, and short warning tones.</td>
 </tr>
 <tr>
-<td><img src="docs/images/geometry.jpg" alt="Road Geometry page"><br><b>Road geometry</b><br>Bend, gradient and clear distance along the recording, with a plan view of the road ahead.</td>
-<td><img src="docs/images/safe-speed.jpg" alt="Safe Speed calculator"><br><b>Safe speed calculator</b><br>Type in distance, gradient, reaction time and friction, and see every step of the IRC calculation.</td>
+<td><img src=".github/assets/geometry.jpg" alt="Road Geometry page"><br><b>Road geometry</b><br>Bend, gradient and clear distance along the recording, with a plan view of the road ahead.</td>
+<td><img src=".github/assets/safe-speed.jpg" alt="Safe Speed calculator"><br><b>Safe speed calculator</b><br>Type in distance, gradient, reaction time and friction, and see every step of the IRC calculation.</td>
 </tr>
 <tr>
-<td><img src="docs/images/report.jpg" alt="Report page"><br><b>Reports for engineers</b><br>Each recording becomes a report as PDF, web page, CSV or JSON, with findings and the frames behind them.</td>
+<td><img src=".github/assets/report.jpg" alt="Report page"><br><b>Reports for engineers</b><br>Each recording becomes a report as PDF, web page, CSV or JSON, with findings and the frames behind them.</td>
 <td valign="top"><br><b>Honest by design</b><br>
 Every value is labelled as measured, estimated, assumed or calculated.<br><br>
 When the evidence is too weak, no speed is shown.<br><br>
@@ -248,7 +248,7 @@ positions on 9 of the 10 sealed sections. Running cost after the pilot is mainly
 | | Link |
 |---|---|
 | Demo video, 1 minute 57 seconds | **[Watch on Google Drive](DEMO_VIDEO_LINK)** |
-| Pitch deck, 10 slides (PDF) | **[Open the PDF](https://github.com/RiteshKumar2e/SIGHTLINE/blob/main/submission/SIGHTLINE_Pitch_Deck.pdf)** |
+| Pitch deck, 10 slides (PDF) | **[Open on Google Drive](PITCH_DECK_LINK)** |
 | Source code | [github.com/RiteshKumar2e/SIGHTLINE](https://github.com/RiteshKumar2e/SIGHTLINE) |
 
 ## 8. Team
